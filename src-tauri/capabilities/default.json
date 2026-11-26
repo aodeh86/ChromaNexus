@@ -15,9 +15,12 @@
     "autostart:allow-is-enabled",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://openrgb.org/*" }, { "url": "ms-settings:*" }]
+      "allow": [{ "url": "https://openrgb.org/*" }, { "url": "https://pawnio.eu/*" }, { "url": "https://github.com/aodeh86/ChromaNexus/*" }, { "url": "ms-settings:*" }]
     },
+    "opener:allow-reveal-item-in-dir",
     "dialog:allow-open",
-    "dialog:allow-save"
+    "dialog:allow-save",
+    "updater:default",
+    "process:allow-restart"
   ]
 }

@@ -6,6 +6,7 @@
   import { setupStore as s } from '../lib/stores/setup.svelte';
   import { ui } from '../lib/stores/ui.svelte';
   import type { Device, Zone } from '../lib/types.gen';
+  import PawnioCard from './PawnioCard.svelte';
   import PresetDots from './PresetDots.svelte';
   import Toasts from './Toasts.svelte';
   import Toggle from './Toggle.svelte';
@@ -98,6 +99,7 @@
           </div>
         {/if}
         {#if s.engineError}<p class="err">{s.engineError}</p>{/if}
+        {#if s.engineReady || s.probe}<PawnioCard />{/if}
       </div>
       <div class="ask">
         <div class="q">{s.engineReady ? 'The lighting engine is ready.' : 'Waiting for the lighting engine.'}<span>Next we look for other RGB apps that fight over your devices.</span></div>

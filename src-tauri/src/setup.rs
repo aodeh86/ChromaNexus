@@ -531,6 +531,9 @@ mod tests {
             },
             closable,
             warnings: warnings.iter().map(|s| s.to_string()).collect(),
+            bios_reinstall: None,
+            reinstall_likely: false,
+            windows_auto_install_hint: None,
         }
     }
 
@@ -605,6 +608,7 @@ mod tests {
             AutoSizeReport::decl(&cfg),
             EngineSource::decl(&cfg),
             EngineProbe::decl(&cfg),
+            crate::pawnio::PawnioStatus::decl(&cfg),
         ];
         let mut out = String::from(
             "// Chroma Nexus - TypeScript bindings for first-run setup.\n// Author: Adel Odeh (AO). Regenerate with `cargo test export_setup_bindings`; do not edit by hand.\n\nimport type { DeviceId } from \"./types.gen\";\n\n",

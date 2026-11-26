@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Conflict, ConflictSettings } from './conflicts.gen';
-import { closeSummary, conflictState, isYielded, killedCount, pausedBy, shortAppName, visibleConflicts } from './conflicts';
+import { biosSteps, closeSummary, conflictState, isYielded, killedCount, pausedBy, shortAppName, visibleConflicts } from './conflicts';
 
 const mk = (id: string, devs: string[] = [], severity: 'Block' | 'Warn' = 'Block'): Conflict => ({
   app_id: id,
@@ -11,7 +11,10 @@ const mk = (id: string, devs: string[] = [], severity: 'Block' | 'Warn' = 'Block
   severity,
   fix: { kind: 'CloseApp', text: 'Close it' },
   closable: true,
-  warnings: []
+  warnings: [],
+  bios_reinstall: null,
+  reinstall_likely: false,
+  windows_auto_install_hint: null
 });
 const base: ConflictSettings = { rules: [], auto_yield: true, dismissed: [] };
 
@@ -62,5 +65,15 @@ describe('close report text', () => {
   it('shortens vendor names', () => {
     expect(shortAppName('SteelSeries GG / Engine')).toBe('SteelSeries GG');
     expect(shortAppName('Corsair iCUE')).toBe('Corsair iCUE');
+  });
+});
+
+describe('bios reinstall steps', () => {
+  it('names the setting and path and ends with save', () => {
+    const s = biosSteps({ vendor: 'MSI', setting: 'MSI Driver Utility Installer', path_hint: 'Settings > Advanced' });
+    expect(s).toHaveLength(4);
+    expect(s[1]).toContain('Settings > Advanced');
+    expect(s[2]).toContain('MSI Driver Utility Installer');
+    expect(s[3]).toContain('F10');
   });
 });

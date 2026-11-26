@@ -92,6 +92,8 @@ Backends report `BackendEvent::DevicesChanged`, `Status`, or `Availability`. The
 - **Per-LED colors.** The first per-LED write after a mode change switches the device through Static (or Off) and then to Direct, which forces a real mode switch. Later writes go straight to Direct.
 - Stable device key: location and serial, with name and index as fallback. VID and PID are parsed from the HID location string.
 - **Launcher.** If the server is not reachable and auto-launch is enabled, the launcher finds `OpenRGB.exe` and starts it with `--server --startminimized --server-port <port>` without a console window. The search order is the copy bundled with the app, then an installed copy (settings path, uninstall registry, standard install folders, PATH, WinGet packages). It retries the connection up to 10 times. A server that Chroma Nexus did not start is never stopped by the app.
+- **Bundled copy configuration.** Only the bundled `OpenRGB.exe` is started with `--config <app config>/openrgb`. Chroma Nexus writes `OpenRGB.json` there once, adding the hash of OpenRGB's Windows "I2C/SMBus interfaces failed to initialize" popup to `LogManager.dialog_no_show_hashes` (the hash is the MSVC `std::hash<std::string>`, 64-bit FNV-1a, of the dialog text in OpenRGB 1.1.0; a test checks it). A missing PawnIO driver is explained by Chroma Nexus itself. A user's own OpenRGB install and its configuration are never touched.
+- **PawnIO.** `pawnio.rs` reads the `PawnIO` driver service from the Service Control Manager (with an Uninstall registry fallback). `pawnio_status` returns `{installed, running}`. `pawnio_install` runs `winget install --id namazso.PawnIO -e` through one UAC prompt; the UI then restarts OpenRGB with administrator rights (`setup_start_engine`) and rescans. Wizard step 1 and Settings show a card while the driver is missing.
 - **Elevated start.** For motherboard and memory (SMBus) lighting, the launcher can restart the copy it started with administrator rights through a UAC prompt. The choice is stored as `smbus_elevated` in `setup.json`, and it sets the launcher's elevation preference on load and on every save.
 
 ### Dynamic Lighting backend
@@ -374,6 +376,9 @@ Commands are asynchronous and return `Result<T, ApiError>`, where `ApiError` has
 | `setup_set` | `state` | none | Replace the user-editable setup state. |
 | `setup_engine_probe` | none | `EngineProbe` | Where the lighting engine comes from and whether it answers. |
 | `setup_start_engine` | `elevated` | `EngineProbe` | Start the OpenRGB server, optionally with administrator rights. |
+| `pawnio_status` | none | `PawnioStatus` | Read-only PawnIO driver state. |
+| `pawnio_install` | none | `PawnioStatus` | Install PawnIO with winget (UAC prompt). |
+| `export_diagnostics` | `path` | `String` | Write the debug bundle (.zip): last 7 days of logs, `diagnostics.txt` (versions, PawnIO, OpenRGB, backends, devices without serials, conflicts) and the settings files. User names, profile paths and serial numbers are removed. |
 | `setup_auto_size` | none | `AutoSizeReport` | Size every empty resizable zone now. |
 | `setup_reapply` | `devices` | none | Write the known state to these devices again. |
 
@@ -398,6 +403,9 @@ Types shared with the UI are exported from Rust into `src/lib/types.gen.ts`, `sr
 - `scripts/fetch-openrgb.ps1` copies the OpenRGB program files (not the user's config, logs, or plugins, and not the uninstaller) into `src-tauri/resources/openrgb`. Its license texts are copied alongside. The binaries are not committed.
 - Tauri calls `scripts/sign.ps1` for the executable and the installer (`bundle.windows.signCommand`). The hook uses the thumbprint from `CHROMA_CERT_THUMBPRINT` or `.signing.local`, and it adds a timestamp. If the timestamp server fails, it signs again without one. It skips files under an `openrgb` folder, which keep their original publisher.
 - `scripts/build-release.ps1` runs the whole release: fetch OpenRGB, `npm ci`, `npm run tauri build` (a per-user NSIS installer, `installMode: currentUser`), then checks the signature of the executable and the OpenRGB copy inside the installer.
+- Auto-update uses `tauri-plugin-updater` (`plugins.updater` in `tauri.conf.json`: public key, endpoint `https://github.com/aodeh86/ChromaNexus/releases/latest/download/latest.json`, Windows `installMode: passive`) and `tauri-plugin-process` for the restart. With `bundle.createUpdaterArtifacts`, the build signs the installer with the private key in `.signing/updater.key` (untracked; back it up, because a new key stops updates for installed copies) and writes `<installer>.sig`.
+- `build-release.ps1` sets `TAURI_SIGNING_PRIVATE_KEY` from that file and writes `latest.json` (version, notes, `windows-x86_64` signature and URL) next to the installer. `publish-release.ps1 -NotesFile <file>` builds (or `-UseBuilt`) and creates the GitHub release `vX.Y.Z` with the installer and `latest.json`. GitHub turns spaces in asset names into dots, so the feed URL uses `Chroma.Nexus_X.Y.Z_x64-setup.exe`.
+- In the app, `UpdatesStore` (`src/lib/stores/updates.svelte.ts`) checks 10 seconds after start when `auto_update` is on and the last check (`last_update_check`, Unix seconds) is over 24 hours old. A manual check lives in Settings > About. A found update shows `UpdateBanner`; install downloads with progress, runs the installer passively, and restarts. Silent checks never show errors.
 - Third-party components and their licenses are listed in `THIRD_PARTY_NOTICES.md`.
 
 ## Source layout

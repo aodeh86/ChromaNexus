@@ -1,7 +1,8 @@
 <script lang="ts">
   import { api } from '../lib/backend-ref';
   import { backendLabel } from '../lib/leds';
-  import { openExternal, pickFile } from '../lib/platform';
+  import { openExternal, pickFile, pickSavePath, revealInFolder } from '../lib/platform';
+  import { diagnosticsFileName } from '../lib/pawnio';
   import { conflictState, ruleLabel } from '../lib/conflicts';
   import { conflictsStore as cstore } from '../lib/stores/conflicts.svelte';
   import { devicesStore } from '../lib/stores/devices.svelte';
@@ -9,10 +10,14 @@
   import { settingsStore as store } from '../lib/stores/settings.svelte';
   import { setupStore } from '../lib/stores/setup.svelte';
   import { ui } from '../lib/stores/ui.svelte';
+  import { updatesStore as upd } from '../lib/stores/updates.svelte';
+  import { progressPercent } from '../lib/updates';
   import BackendStatus from './BackendStatus.svelte';
+  import BiosReinstallNote from './BiosReinstallNote.svelte';
   import CloseAppDialog from './CloseAppDialog.svelte';
   import OpenRgbSetupGuide from './OpenRgbSetupGuide.svelte';
   import PageHeader from './PageHeader.svelte';
+  import PawnioCard from './PawnioCard.svelte';
   import Toggle from './Toggle.svelte';
 
   const s = $derived(store.value);
@@ -78,6 +83,27 @@
       } else ui.toast('OpenRGB was not found. Use Browse to point to it.', 'error');
     } catch (e) {
       ui.error(e);
+    }
+  }
+
+  let exporting = $state(false);
+
+  async function exportDebug(): Promise<void> {
+    const p = await pickSavePath({
+      title: 'Export debug log',
+      defaultPath: diagnosticsFileName(),
+      filters: [{ name: 'Zip archive', extensions: ['zip'] }]
+    });
+    if (p === undefined) return ui.toast('File dialog unavailable.');
+    if (!p) return;
+    exporting = true;
+    try {
+      const out = await api().exportDiagnostics(p);
+      ui.toast('Debug log saved', 'info', 9000, { label: 'Show in folder', run: () => void revealInFolder(out) });
+    } catch (e) {
+      ui.error(e);
+    } finally {
+      exporting = false;
     }
   }
 
@@ -148,6 +174,7 @@
 
     <section>
       <h2 class="k">OpenRGB</h2>
+      <PawnioCard />
       {#if statusStore.needsOpenRgbSetup}
         <OpenRgbSetupGuide />
       {:else}
@@ -273,6 +300,7 @@
                   <span class="badge">{st === 'visible' ? c.severity : st}</span>
                 </span>
               </div>
+              <BiosReinstallNote conflict={c} compact />
             {:else}
               <div class="sub">No known conflicting apps are running.</div>
             {/each}
@@ -285,9 +313,61 @@
       <CloseAppDialog appId={closing} onclose={() => (closing = null)} />
     {/if}
 
+    <section>
+      <h2 class="k">Help &amp; feedback</h2>
+      <div class="card group">
+        <div class="item">
+          <div>
+            <div class="t">Export debug log</div>
+            <div class="sub">Saves a zip with recent logs, your settings and a list of your devices, so a problem can be diagnosed. Your user name and serial numbers are removed.</div>
+          </div>
+          <button type="button" class="btn sm" disabled={exporting} onclick={exportDebug}>{exporting ? 'Saving…' : 'Export debug log'}</button>
+        </div>
+      </div>
+    </section>
+
     <section class="about">
       <h2 class="k">About</h2>
-      <div class="sub">Chroma Nexus 0.1.0 &middot; Adel Odeh &middot; AO</div>
+      <div class="card group">
+        <div class="item">
+          <div>
+            <div class="t">Chroma Nexus {upd.version}</div>
+            <div class="sub">
+              {#if upd.phase === 'checking'}Checking for updates…
+              {:else if upd.phase === 'downloading'}Downloading update {upd.info?.version}{progressPercent(upd.progress) === null ? '' : ` (${progressPercent(upd.progress)}%)`}…
+              {:else if upd.phase === 'available' && upd.info}Version {upd.info.version} is available.
+              {:else if upd.upToDate}You are on the latest version.
+              {:else}By Adel Odeh (AO)
+              {/if}
+            </div>
+          </div>
+          <div class="btns">
+            {#if upd.phase === 'available'}
+              <button type="button" class="btn sm primary" onclick={() => upd.install()}>Install &amp; restart</button>
+            {:else}
+              <button type="button" class="btn sm" disabled={upd.phase === 'checking' || upd.phase === 'downloading'} onclick={() => upd.check(true)}>Check for updates</button>
+            {/if}
+          </div>
+        </div>
+        <div class="item">
+          <div>
+            <div class="t">Check for updates automatically</div>
+            <div class="sub">Looks for a new version shortly after start, at most once a day.</div>
+          </div>
+          <Toggle label="Check for updates automatically" checked={s.auto_update} onchange={(v) => store.update({ auto_update: v })} />
+        </div>
+        <div class="item">
+          <div class="t">Author</div>
+          <div class="sub">Adel Odeh (AO)</div>
+        </div>
+        <div class="item">
+          <div class="t">Links</div>
+          <div class="btns">
+            <button type="button" class="btn sm" onclick={() => openExternal('https://github.com/aodeh86/ChromaNexus')}>GitHub</button>
+            <button type="button" class="btn sm" onclick={() => openExternal('https://github.com/aodeh86/ChromaNexus/releases')}>Releases</button>
+          </div>
+        </div>
+      </div>
     </section>
   {/if}
 </main>

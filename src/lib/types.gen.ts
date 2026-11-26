@@ -59,7 +59,15 @@ export type ApplyReport = { applied: number, missing: Array<MatchKey>, };
 
 export type OpenRgbSettings = { host: string, port: number, auto_launch: boolean, exe_path: string | null, };
 
-export type Settings = { start_minimized: boolean, autostart: boolean, apply_last_on_boot: boolean, last_profile: string | null, openrgb: OpenRgbSettings, prefer_backend: Array<string>, destroy_webview_when_hidden: boolean, skin_color: Color, };
+export type Settings = { start_minimized: boolean, autostart: boolean, apply_last_on_boot: boolean, last_profile: string | null, openrgb: OpenRgbSettings, prefer_backend: Array<string>, destroy_webview_when_hidden: boolean, skin_color: Color, 
+/**
+ * Check GitHub for a newer version after startup (at most once a day).
+ */
+auto_update: boolean, 
+/**
+ * Unix seconds of the last update check; 0 when never checked.
+ */
+last_update_check: number, };
 
 export type SceneCategory = "fps" | "racing" | "cyber" | "ambient" | "nature" | "party" | "reactive";
 

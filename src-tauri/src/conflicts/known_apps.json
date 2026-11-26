@@ -397,7 +397,7 @@
   "severity": "Block",
   "fix": {
    "kind": "StopService",
-   "text": "Disable Aura Sync in Armoury Crate, or close Armoury Crate and stop the ASUS Com Service (asComSvc) and LightingService. Fan control (AsusFanControlService) is never stopped. Services start again at Windows startup; Chroma Nexus does not change their startup type."
+   "text": "Disable Aura Sync in Armoury Crate, or close Armoury Crate and stop the ASUS Com Service (asComSvc) and LightingService. Fan control (AsusFanControlService) is never stopped. Services start again at Windows startup; Chroma Nexus does not change their startup type. If it comes back after you uninstall it, the motherboard BIOS is reinstalling it at every boot: turn off its installer option in the BIOS."
   },
   "always_report": false,
   "uncertain": [
@@ -424,7 +424,13 @@
   "warnings": [
    "ASUS fan control (AsusFanControlService) and the ASUS certificate service are not lighting. They are left running.",
    "Stopping the ASUS Com Service can disable other ASUS utilities until it starts again."
-  ]
+  ],
+  "bios_reinstall": {
+   "vendor": "ASUS",
+   "setting": "Download & Install ARMOURY CRATE app",
+   "path_hint": "Advanced > Onboard Devices Configuration, or the Tool menu, depending on the board"
+  },
+  "windows_auto_install_hint": "Also turn off Windows: Start > 'Change device installation settings' > No."
  },
  {
   "id": "asus_aura_sync",
@@ -458,7 +464,7 @@
   "severity": "Block",
   "fix": {
    "kind": "StopService",
-   "text": "Exit Aura, stop its service (LightingService / AuraService) or uninstall Aura Sync. Also covers Aura DRAM (SMBus) collisions."
+   "text": "Exit Aura, stop its service (LightingService / AuraService) or uninstall Aura Sync. Also covers Aura DRAM (SMBus) collisions. If it comes back after you uninstall it, the motherboard BIOS is reinstalling it at every boot: turn off its installer option in the BIOS."
   },
   "always_report": false,
   "uncertain": [
@@ -475,7 +481,13 @@
   "close_order": [
    "AURA.exe"
   ],
-  "warnings": []
+  "warnings": [],
+  "bios_reinstall": {
+   "vendor": "ASUS",
+   "setting": "Download & Install ARMOURY CRATE app",
+   "path_hint": "Advanced > Onboard Devices Configuration, or the Tool menu, depending on the board"
+  },
+  "windows_auto_install_hint": "Also turn off Windows: Start > 'Change device installation settings' > No."
  },
  {
   "id": "msi_center",
@@ -510,7 +522,7 @@
   "severity": "Block",
   "fix": {
    "kind": "DisableModule",
-   "text": "Quit MSI Center, set the MSI Central / Foundation services to Manual and stop them, or disable the Mystic Light module. Mystic Light boards are not supported by OpenRGB."
+   "text": "Quit MSI Center, set the MSI Central / Foundation services to Manual and stop them, or disable the Mystic Light module. Mystic Light boards are not supported by OpenRGB. If it comes back after you uninstall it, the motherboard BIOS is reinstalling it at every boot: turn off its installer option in the BIOS."
   },
   "always_report": false,
   "uncertain": [
@@ -526,7 +538,13 @@
   "closable": true,
   "never_stop": [],
   "close_order": [],
-  "warnings": []
+  "warnings": [],
+  "bios_reinstall": {
+   "vendor": "MSI",
+   "setting": "MSI Driver Utility Installer",
+   "path_hint": "Settings > Advanced > Windows OS Configuration; press F7 for Advanced mode"
+  },
+  "windows_auto_install_hint": "Also turn off Windows: Start > 'Change device installation settings' > No."
  },
  {
   "id": "msi_mystic_light",
@@ -558,7 +576,7 @@
   "severity": "Block",
   "fix": {
    "kind": "CloseApp",
-   "text": "Exit Mystic Light (or its LED Keeper), stop its service, or uninstall."
+   "text": "Exit Mystic Light (or its LED Keeper), stop its service, or uninstall. If it comes back after you uninstall it, the motherboard BIOS is reinstalling it at every boot: turn off its installer option in the BIOS."
   },
   "always_report": false,
   "uncertain": [
@@ -573,7 +591,13 @@
   "closable": true,
   "never_stop": [],
   "close_order": [],
-  "warnings": []
+  "warnings": [],
+  "bios_reinstall": {
+   "vendor": "MSI",
+   "setting": "MSI Driver Utility Installer",
+   "path_hint": "Settings > Advanced > Windows OS Configuration; press F7 for Advanced mode"
+  },
+  "windows_auto_install_hint": "Also turn off Windows: Start > 'Change device installation settings' > No."
  },
  {
   "id": "msi_dragon_center",
@@ -604,7 +628,7 @@
   "severity": "Block",
   "fix": {
    "kind": "CloseApp",
-   "text": "Exit Dragon Center, stop the MSI service, or uninstall it."
+   "text": "Exit Dragon Center, stop the MSI service, or uninstall it. If it comes back after you uninstall it, the motherboard BIOS is reinstalling it at every boot: turn off its installer option in the BIOS."
   },
   "always_report": false,
   "uncertain": [
@@ -619,7 +643,13 @@
   "closable": true,
   "never_stop": [],
   "close_order": [],
-  "warnings": []
+  "warnings": [],
+  "bios_reinstall": {
+   "vendor": "MSI",
+   "setting": "MSI Driver Utility Installer",
+   "path_hint": "Settings > Advanced > Windows OS Configuration; press F7 for Advanced mode"
+  },
+  "windows_auto_install_hint": "Also turn off Windows: Start > 'Change device installation settings' > No."
  },
  {
   "id": "gigabyte_rgbfusion",
@@ -652,7 +682,7 @@
   "severity": "Block",
   "fix": {
    "kind": "StopService",
-   "text": "Exit RGB Fusion and stop its service (it interferes even when closed), or uninstall. Gigabyte RGB uses SMBus; only one program may access it."
+   "text": "Exit RGB Fusion and stop its service (it interferes even when closed), or uninstall. Gigabyte RGB uses SMBus; only one program may access it. If it comes back after you uninstall it, the motherboard BIOS is reinstalling it at every boot: turn off its installer option in the BIOS."
   },
   "always_report": false,
   "uncertain": [
@@ -667,7 +697,13 @@
   "closable": true,
   "never_stop": [],
   "close_order": [],
-  "warnings": []
+  "warnings": [],
+  "bios_reinstall": {
+   "vendor": "Gigabyte",
+   "setting": "Gigabyte Utilities Downloader Configuration",
+   "path_hint": "Settings > IO Ports or Miscellaneous, depending on the board"
+  },
+  "windows_auto_install_hint": "Also turn off Windows: Start > 'Change device installation settings' > No."
  },
  {
   "id": "gigabyte_gcc",
@@ -702,7 +738,7 @@
   "severity": "Block",
   "fix": {
    "kind": "DisableModule",
-   "text": "Disable the RGB Fusion module in GCC, quit GCC, or stop its service."
+   "text": "Disable the RGB Fusion module in GCC, quit GCC, or stop its service. If it comes back after you uninstall it, the motherboard BIOS is reinstalling it at every boot: turn off its installer option in the BIOS."
   },
   "always_report": false,
   "uncertain": [
@@ -717,7 +753,13 @@
   "closable": true,
   "never_stop": [],
   "close_order": [],
-  "warnings": []
+  "warnings": [],
+  "bios_reinstall": {
+   "vendor": "Gigabyte",
+   "setting": "Gigabyte Utilities Downloader Configuration",
+   "path_hint": "Settings > IO Ports or Miscellaneous, depending on the board"
+  },
+  "windows_auto_install_hint": "Also turn off Windows: Start > 'Change device installation settings' > No."
  },
  {
   "id": "asrock_polychrome",

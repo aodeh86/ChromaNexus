@@ -1,5 +1,5 @@
 // Conflict filtering and exclusion labels used by the UI. Author: Adel Odeh (AO).
-import type { CloseReport, Conflict, ConflictSettings } from './conflicts.gen';
+import type { BiosHint, CloseReport, Conflict, ConflictSettings } from './conflicts.gen';
 import type { DeviceId } from './types.gen';
 
 export type ConflictState = 'visible' | 'dismissed' | 'ignored';
@@ -67,4 +67,14 @@ export function closeSummary(r: CloseReport): string {
   if (!parts.length) return 'Nothing was running to close.';
   const text = parts.join(', ');
   return text.charAt(0).toUpperCase() + text.slice(1) + '.';
+}
+
+/** Step list for turning off a BIOS "reinstall vendor app" option. */
+export function biosSteps(h: BiosHint): string[] {
+  return [
+    'Restart the PC and press Del (or F2) repeatedly while the logo shows.',
+    `Open ${h.path_hint}.`,
+    `Set "${h.setting}" to Disabled.`,
+    'Press F10, then confirm to save and exit.',
+  ];
 }

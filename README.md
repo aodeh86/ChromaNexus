@@ -33,6 +33,7 @@
 1. Download `Chroma Nexus_<version>_x64-setup.exe` from the [Releases page](https://github.com/aodeh86/ChromaNexus/releases).
 2. Run the installer. Windows SmartScreen may show **"Windows protected your PC"**, because the app is signed with a self-signed certificate rather than a commercial one. Click **More info**, then **Run anyway**.
 3. The installer is per-user and does not require administrator rights. OpenRGB is included, so there is nothing else to install.
+4. Versions from 0.1.2 update themselves: the app checks for a new release shortly after start and offers it in a small prompt (turn it off in Settings > About). If you have 0.1.1 or older, install 0.1.2 manually once.
 
 **Smart App Control.** On Windows 11, Smart App Control blocks self-signed apps, and it offers no **Run anyway** option. You can check it in **Settings > Privacy & security > Windows Security > App & browser control**. Turning it off cannot be undone without reinstalling Windows.
 
@@ -94,6 +95,9 @@ Turn on **Compatibility mode** for that device in its detail panel. The device t
 
 **Colors keep reverting to another app's colors.**
 Another RGB app is running and writing to the same device. Check the conflict banner. Choose **Yield devices** to let Chroma Nexus pause writes, or **Close** to stop the app.
+
+**A vendor app keeps coming back after I uninstall it.**
+MSI, ASUS and Gigabyte boards can have a BIOS option that reinstalls the vendor app (MSI Center, Armoury Crate, Gigabyte Control Center) at every boot through the Windows Platform Binary Table. In the BIOS, disable "MSI Driver Utility Installer" (Settings > Advanced > Windows OS Configuration, or Advanced mode with F7), "Download & Install ARMOURY CRATE app" (Advanced > Onboard Devices Configuration, or the Tool menu), or "Gigabyte Utilities Downloader Configuration" (Settings > IO Ports or Miscellaneous). Restart, press Del, set the option to Disabled, then press F10 to save. Also set Windows Start > "Change device installation settings" to No, then uninstall the app again. The conflict banner shows this guidance when it applies.
 
 **The app is blocked on startup.**
 Smart App Control is on. See [Install](#install). Turning it off cannot be undone without reinstalling Windows.

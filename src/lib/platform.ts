@@ -22,6 +22,13 @@ export async function openExternal(url: string): Promise<void> {
   window.open(url, '_blank', 'noopener');
 }
 
+/** Opens the folder holding `path` with the file selected. */
+export async function revealInFolder(path: string): Promise<void> {
+  if (!isTauri()) return;
+  const { revealItemInDir } = await import('@tauri-apps/plugin-opener');
+  await revealItemInDir(path);
+}
+
 export interface PickOptions {
   title?: string;
   filters?: Array<{ name: string; extensions: string[] }>;

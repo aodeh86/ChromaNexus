@@ -27,7 +27,10 @@ const conflict = (id: string, closable = true, warnings: string[] = []): Conflic
   severity: 'Block',
   fix: { kind: 'CloseApp', text: 'close it' },
   closable,
-  warnings
+  warnings,
+  bios_reinstall: null,
+  reinstall_likely: false,
+  windows_auto_install_hint: null
 });
 
 describe('wizard flow', () => {

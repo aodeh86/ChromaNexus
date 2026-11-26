@@ -5,10 +5,12 @@ pub mod backends;
 pub mod commands;
 pub mod conflict_ctl;
 pub mod conflicts;
+pub mod diagnostics;
 pub mod effects;
 pub mod engine;
 pub mod error;
 pub mod model;
+pub mod pawnio;
 pub mod setup;
 pub mod storage;
 pub mod tray;
@@ -120,6 +122,8 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec![MINIMIZED_ARG]),
@@ -179,6 +183,9 @@ pub fn run() {
             setup::setup_start_engine,
             setup::setup_auto_size,
             setup::setup_reapply,
+            pawnio::pawnio_status,
+            pawnio::pawnio_install,
+            diagnostics::export_diagnostics,
         ])
         .on_window_event(|win, event| {
             // Closing hides to the tray; Quit in the tray menu exits.
@@ -204,6 +211,13 @@ pub fn run() {
                     backends::openrgb::launcher::bundled_exe_in(&res),
                 );
             }
+            // The bundled OpenRGB keeps its own configuration; its I2C/SMBus popup is off
+            // because Chroma Nexus explains a missing PawnIO driver itself.
+            let orgb_cfg = dir.join("openrgb");
+            if let Err(e) = backends::openrgb::launcher::seed_bundled_config(&orgb_cfg) {
+                tracing::warn!("could not prepare the OpenRGB config: {e}");
+            }
+            backends::openrgb::launcher::set_bundled_config(orgb_cfg);
             app.manage(setup::SetupCtl::new(dir.clone()));
             let settings = storage::settings::load(&dir);
             let backends = backends::create_backends(&settings, mock);

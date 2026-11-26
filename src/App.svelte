@@ -18,6 +18,7 @@
   import { setupStore } from './lib/stores/setup.svelte';
   import { statusStore } from './lib/stores/status.svelte';
   import { ui } from './lib/stores/ui.svelte';
+  import { updatesStore } from './lib/stores/updates.svelte';
 
   let ready = $state(false);
 
@@ -44,8 +45,15 @@
         profilesStore.init(deps, settingsStore.value?.last_profile ?? null),
         effectsStore.init(deps)
       ]);
+      parts.push(await updatesStore.init(deps));
       if (dead) parts.forEach((f) => f());
-      else offs.push(...parts);
+      else {
+        offs.push(...parts);
+        updatesStore.startAuto(
+          () => ({ enabled: settingsStore.value?.auto_update ?? false, last: settingsStore.value?.last_update_check ?? 0 }),
+          (nowS) => void settingsStore.update({ last_update_check: nowS })
+        );
+      }
       ready = true;
     })().catch((e) => ui.error(e));
     return () => {

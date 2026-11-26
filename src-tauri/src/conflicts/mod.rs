@@ -40,6 +40,18 @@ pub struct Fix {
     pub text: String,
 }
 
+/// A motherboard BIOS option that reinstalls a vendor app at every boot (Windows
+/// Platform Binary Table). Turning it off in the BIOS is the only lasting fix.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct BiosHint {
+    /// Board vendor: "MSI", "ASUS" or "Gigabyte".
+    pub vendor: String,
+    /// Name of the BIOS option to disable.
+    pub setting: String,
+    /// Where to find it (menu path; varies by board).
+    pub path_hint: String,
+}
+
 /// Which devices a known app competes for. A device matches when ANY of
 /// `all`, `vids`, `vendors`, `device_types` matches, AND (if
 /// `multi_backend_only`) the device is reachable through more than one backend.
@@ -94,6 +106,12 @@ pub struct KnownApp {
     /// Consequences shown in the confirm dialog (for example, audio routing stops).
     #[serde(default)]
     pub warnings: Vec<String>,
+    /// BIOS option that reinstalls this app after an uninstall (MSI, ASUS, Gigabyte boards).
+    #[serde(default)]
+    pub bios_reinstall: Option<BiosHint>,
+    /// Text for the Windows "Change device installation settings" step.
+    #[serde(default)]
+    pub windows_auto_install_hint: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -110,6 +128,16 @@ pub struct Conflict {
     pub closable: bool,
     #[serde(default)]
     pub warnings: Vec<String>,
+    /// Set when the vendor BIOS may reinstall this app: the board matches the vendor
+    /// or the WPBT binary is present.
+    #[serde(default)]
+    pub bios_reinstall: Option<BiosHint>,
+    /// True when `Wpbbin.exe` exists in System32 (firmware injects software at boot).
+    #[serde(default)]
+    pub reinstall_likely: bool,
+    /// Windows device-installation step; absent when Windows already downloads nothing.
+    #[serde(default)]
+    pub windows_auto_install_hint: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -184,6 +212,32 @@ mod tests {
     }
 
     #[test]
+    fn bios_hints_are_complete_and_on_vendor_apps() {
+        let with: Vec<_> = known_apps()
+            .iter()
+            .filter(|a| a.bios_reinstall.is_some())
+            .collect();
+        let ids: Vec<_> = with.iter().map(|a| a.id.as_str()).collect();
+        for id in [
+            "msi_center",
+            "msi_mystic_light",
+            "msi_dragon_center",
+            "asus_armoury_crate",
+            "asus_aura_sync",
+            "gigabyte_rgbfusion",
+            "gigabyte_gcc",
+        ] {
+            assert!(ids.contains(&id), "{id} lacks bios_reinstall");
+        }
+        assert_eq!(with.len(), 7);
+        for a in with {
+            let h = a.bios_reinstall.as_ref().unwrap();
+            assert!(!h.vendor.is_empty() && !h.setting.is_empty() && !h.path_hint.is_empty());
+            assert!(a.windows_auto_install_hint.is_some(), "{}", a.id);
+        }
+    }
+
+    #[test]
     fn settings_default_auto_yield() {
         let s: ConflictSettings = serde_json::from_str("{}").unwrap();
         assert!(s.auto_yield);
@@ -198,6 +252,7 @@ mod tests {
             Severity::decl(&cfg),
             FixKind::decl(&cfg),
             Fix::decl(&cfg),
+            BiosHint::decl(&cfg),
             Affects::decl(&cfg),
             KnownApp::decl(&cfg),
             Conflict::decl(&cfg),

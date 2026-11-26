@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import Nav from './Nav.svelte';
   import Toasts from './Toasts.svelte';
+  import UpdateBanner from './UpdateBanner.svelte';
   import WindowControls from './WindowControls.svelte';
 
   let { children }: { children: Snippet } = $props();
@@ -13,6 +14,7 @@
   <Nav />
   {@render children()}
   <WindowControls />
+  <UpdateBanner />
   <Toasts />
 </div>
 

@@ -267,6 +267,10 @@ pub struct Settings {
     pub prefer_backend: Vec<String>,
     pub destroy_webview_when_hidden: bool,
     pub skin_color: Color,
+    /// Check GitHub for a newer version after startup (at most once a day).
+    pub auto_update: bool,
+    /// Unix seconds of the last update check; 0 when never checked.
+    pub last_update_check: u32,
 }
 
 impl Default for Settings {
@@ -280,6 +284,8 @@ impl Default for Settings {
             prefer_backend: vec!["openrgb".into(), "dynlight".into()],
             destroy_webview_when_hidden: true,
             skin_color: Color::new(255, 32, 32),
+            auto_update: true,
+            last_update_check: 0,
         }
     }
 }

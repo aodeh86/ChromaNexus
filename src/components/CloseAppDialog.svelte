@@ -4,6 +4,7 @@
   import { closeSummary, shortAppName } from '../lib/conflicts';
   import { conflictsStore as store } from '../lib/stores/conflicts.svelte';
   import { ui } from '../lib/stores/ui.svelte';
+  import BiosReinstallNote from './BiosReinstallNote.svelte';
 
   let { appId, onclose }: { appId: string; onclose: () => void } = $props();
 
@@ -13,6 +14,7 @@
   let phase = $state<'confirm' | 'admin'>('confirm');
   let denied = $state<string[]>([]);
 
+  const conflict = $derived(store.all.find((c) => c.app_id === appId));
   const title = $derived(shortAppName(preview?.name ?? ''));
   const nothing = $derived(!!preview && preview.processes.length === 0 && preview.services.length === 0);
   const hasServices = $derived((preview?.services.length ?? 0) > 0);
@@ -130,6 +132,7 @@
       {#each preview.warnings as w (w)}
         <p class="warn"><span class="dot" aria-hidden="true"></span>{w}</p>
       {/each}
+      {#if conflict}<BiosReinstallNote {conflict} />{/if}
       {#if !nothing}
         <p class="sub fine">Unsaved work in these programs is lost. Services start again with Windows; startup settings are not changed.</p>
       {/if}

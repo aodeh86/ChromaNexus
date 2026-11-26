@@ -2,6 +2,7 @@
   import { isYielded, shortAppName } from '../lib/conflicts';
   import { conflictsStore as store } from '../lib/stores/conflicts.svelte';
   import { devicesStore } from '../lib/stores/devices.svelte';
+  import BiosReinstallNote from './BiosReinstallNote.svelte';
   import CloseAppDialog from './CloseAppDialog.svelte';
 
   let closing = $state<string | null>(null);
@@ -23,6 +24,7 @@
           </div>
           <div class="sub aff">Affects: <b>{affects(c.affected_devices)}</b></div>
           <div class="sub fix">{c.fix.text}</div>
+          <BiosReinstallNote conflict={c} />
         </div>
         <div class="btns">
           {#if c.closable}
@@ -53,7 +55,7 @@
   }
   .banner {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 18px;
     padding: 14px 18px;

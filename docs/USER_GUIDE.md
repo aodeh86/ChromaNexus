@@ -226,6 +226,21 @@ The buttons on the banner:
 
 Choose **Yield devices** when you want the other application to keep control of its devices. Choose **Close** only when you are sure the application can be stopped safely.
 
+### Vendor app keeps coming back
+
+MSI, ASUS and Gigabyte motherboards can reinstall the vendor app (MSI Center, Armoury Crate, Gigabyte Control Center) at every boot. The BIOS does this through the Windows Platform Binary Table, so uninstalling the app does not last. When Chroma Nexus detects such an app on a matching board (or finds `Wpbbin.exe` in System32), the banner, the Close dialog and Settings > Conflicts show **Comes back after uninstalling?** with a **How to** list.
+
+1. Restart the PC and press Del (or F2) while the logo shows.
+2. Open the setting and set it to **Disabled**:
+   - MSI: "MSI Driver Utility Installer", under Settings > Advanced > Windows OS Configuration (press F7 for Advanced mode).
+   - ASUS: "Download & Install ARMOURY CRATE app", under Advanced > Onboard Devices Configuration, or the Tool menu, depending on the board.
+   - Gigabyte: "Gigabyte Utilities Downloader Configuration", under Settings > IO Ports or Miscellaneous, depending on the board.
+3. Press F10 and confirm to save and exit.
+4. In Windows, open Start, search for "Change device installation settings", and choose **No**. Chroma Nexus hides this step when it is already set.
+5. Uninstall the vendor app again.
+
+Chroma Nexus only reads the board name, the Windows setting and the presence of `Wpbbin.exe`. It never changes them.
+
 ### What Close does
 
 Close stops only what Chroma Nexus knows belongs to that application. Chroma Nexus takes the application's list of processes and services, compares it with what is running now, and stops only the matches, in a fixed order (for example, the tray launcher first). It never stops kernel drivers or anti-cheat components, and it never changes how a service starts. Some applications are marked as not closable (for example, anti-cheat components and Windows Dynamic Lighting), so Close is not offered for them. Services that need administrator rights are stopped only after you confirm the Windows elevation prompt.

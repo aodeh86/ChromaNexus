@@ -574,6 +574,8 @@ mod tests {
             closable,
             never_stop: vec!["fansvc".into(), "Fan Display*".into()],
             close_order: vec!["tray.exe".into(), "engine.exe".into()],
+            bios_reinstall: None,
+            windows_auto_install_hint: None,
             warnings: vec!["audio stops".into()],
         }
     }

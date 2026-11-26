@@ -80,6 +80,80 @@ pub fn bundled() -> Option<PathBuf> {
     BUNDLED.get().cloned()
 }
 
+static BUNDLED_CONFIG: OnceLock<PathBuf> = OnceLock::new();
+
+/// Private configuration directory for the bundled copy (`<app config>/openrgb`). Set once at
+/// startup. A user's own OpenRGB install keeps its own configuration and is never given this.
+pub fn set_bundled_config(dir: PathBuf) {
+    let _ = BUNDLED_CONFIG.set(dir);
+}
+
+/// `--config` directory for `exe`: only the bundled copy gets one.
+pub fn config_dir_for(exe: &Path) -> Option<PathBuf> {
+    let dir = BUNDLED_CONFIG.get()?;
+    (bundled().as_deref() == Some(exe)).then(|| dir.clone())
+}
+
+/// Hash OpenRGB stores in `LogManager.dialog_no_show_hashes` for its "I2C/SMBus interfaces
+/// failed to initialize" popup on Windows. OpenRGB compares `std::hash<std::string>` of the
+/// dialog text, which on its MSVC build is FNV-1a (64 bit) over the bytes. Verified against the
+/// text inside the bundled OpenRGB 1.1.0 executable.
+pub const I2C_WARNING_HASH: u64 = 7_835_242_688_557_535_639;
+
+/// MSVC `std::hash<std::string>`: 64-bit FNV-1a.
+pub fn msvc_string_hash(text: &str) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in text.bytes() {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+/// Add `hash` to `LogManager.dialog_no_show_hashes` of an `OpenRGB.json` text, keeping every
+/// other setting. Unparseable text starts a fresh document (this file is ours).
+pub fn with_dialog_hash(existing: Option<&str>, hash: u64) -> String {
+    use serde_json::{json, Map, Value};
+    let mut root = existing
+        .and_then(|t| serde_json::from_str::<Value>(t).ok())
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}));
+    let obj = root.as_object_mut().expect("object");
+    let lm = obj
+        .entry("LogManager")
+        .or_insert_with(|| Value::Object(Map::new()));
+    if !lm.is_object() {
+        *lm = Value::Object(Map::new());
+    }
+    let list = lm
+        .as_object_mut()
+        .expect("object")
+        .entry("dialog_no_show_hashes")
+        .or_insert_with(|| json!([]));
+    if !list.is_array() {
+        *list = json!([]);
+    }
+    let arr = list.as_array_mut().expect("array");
+    let h = Value::from(hash);
+    if !arr.contains(&h) {
+        arr.push(h);
+    }
+    serde_json::to_string_pretty(&root).unwrap_or_default()
+}
+
+/// Create the bundled copy's config directory and switch off its I2C/SMBus warning popup.
+/// Missing PawnIO is handled by Chroma Nexus itself, so the second window only gets in the way.
+pub fn seed_bundled_config(dir: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let file = dir.join("OpenRGB.json");
+    let old = std::fs::read_to_string(&file).ok();
+    let new = with_dialog_hash(old.as_deref(), I2C_WARNING_HASH);
+    if old.as_deref() != Some(new.as_str()) {
+        crate::storage::atomic_write(&file, new.as_bytes())?;
+    }
+    Ok(())
+}
+
 /// Ordered candidate executables (not yet checked for existence), without the winget scan.
 pub fn candidates(input: &LocateInput) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
@@ -317,8 +391,11 @@ pub fn spawn(exe: &Path, port: u16) -> Result<std::process::Child, LaunchError> 
     }
     let mut cmd = Command::new(exe);
     cmd.args(["--server", "--startminimized", "--server-port"])
-        .arg(port.to_string())
-        .stdin(Stdio::null())
+        .arg(port.to_string());
+    if let Some(cfg) = config_dir_for(exe) {
+        cmd.arg("--config").arg(cfg);
+    }
+    cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     if let Some(dir) = exe.parent() {
@@ -396,7 +473,11 @@ fn elevated_impl(exe: &Path, port: u16) -> Result<(), LaunchError> {
 
     let verb = HSTRING::from("runas");
     let file = HSTRING::from(exe.as_os_str());
-    let params = HSTRING::from(format!("--server --startminimized --server-port {port}"));
+    let mut args = format!("--server --startminimized --server-port {port}");
+    if let Some(cfg) = config_dir_for(exe) {
+        args.push_str(&format!(" --config \"{}\"", cfg.display()));
+    }
+    let params = HSTRING::from(args);
     let dir = HSTRING::from(exe.parent().unwrap_or(Path::new(".")).as_os_str());
     // SAFETY: the structure and the strings it points to outlive the call.
     unsafe {
@@ -791,6 +872,48 @@ mod tests {
             spawn_elevated(&missing, 6742),
             Err(LaunchError::Spawn(_))
         ));
+    }
+
+    #[test]
+    fn i2c_warning_hash_matches_dialog_text() {
+        // The exact text of OpenRGB 1.1.0's Windows warning (see `I2C_WARNING_HASH`).
+        let text = "<h2>Warning:</h2><p>One or more I2C/SMBus interfaces failed to initialize.</p><p>Depending on which interfaces failed to initialize, some RGB DRAM modules, some motherboards' onboard RGB lighting, and RGB graphics cards may not be available in OpenRGB.</p><p>On Windows, this is usually caused by a failure to load the PawnIO driver.</p><p>For OpenRGB to access these devices, you must install PawnIO from <a href='https://pawnio.eu/'>https://pawnio.eu</a> and run OpenRGB as administrator or as a system service.</p><p>If you are not using any of the devices listed above, you can safely ignore this message.</p>";
+        assert_eq!(msvc_string_hash(text), I2C_WARNING_HASH);
+        // FNV-1a reference values.
+        assert_eq!(msvc_string_hash(""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(msvc_string_hash("a"), 0xaf63_dc4c_8601_ec8c);
+    }
+
+    #[test]
+    fn dialog_hash_merges_without_losing_settings() {
+        let fresh: serde_json::Value =
+            serde_json::from_str(&with_dialog_hash(None, I2C_WARNING_HASH)).unwrap();
+        assert_eq!(
+            fresh["LogManager"]["dialog_no_show_hashes"][0].as_u64(),
+            Some(I2C_WARNING_HASH)
+        );
+        let old =
+            r#"{"Theme":{"theme":"dark"},"LogManager":{"loglevel":4,"dialog_no_show_hashes":[5]}}"#;
+        let merged = with_dialog_hash(Some(old), I2C_WARNING_HASH);
+        let v: serde_json::Value = serde_json::from_str(&merged).unwrap();
+        assert_eq!(v["Theme"]["theme"], "dark");
+        assert_eq!(v["LogManager"]["loglevel"], 4);
+        let list = v["LogManager"]["dialog_no_show_hashes"].as_array().unwrap();
+        assert_eq!(list.len(), 2);
+        // Idempotent.
+        assert_eq!(with_dialog_hash(Some(&merged), I2C_WARNING_HASH), merged);
+        // Garbage becomes a fresh document.
+        assert!(with_dialog_hash(Some("not json"), 1).contains("dialog_no_show_hashes"));
+    }
+
+    #[test]
+    fn seeding_writes_only_the_given_dir() {
+        let d = tempfile::tempdir().unwrap();
+        let dir = d.path().join("openrgb");
+        seed_bundled_config(&dir).unwrap();
+        seed_bundled_config(&dir).unwrap();
+        let t = std::fs::read_to_string(dir.join("OpenRGB.json")).unwrap();
+        assert!(t.contains(&I2C_WARNING_HASH.to_string()));
     }
 
     #[test]

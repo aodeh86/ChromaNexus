@@ -1,7 +1,8 @@
 //! Process/service enumeration and the pure matching logic.
 
 use super::{
-    known_apps, Conflict, ConflictSettings, ExclusionMode, ExclusionRule, KnownApp, Severity,
+    known_apps, BiosHint, Conflict, ConflictSettings, ExclusionMode, ExclusionRule, KnownApp,
+    Severity,
 };
 use crate::model::{Device, DeviceId};
 use std::collections::BTreeSet;
@@ -52,12 +53,47 @@ fn device_affected(app: &KnownApp, d: &Device) -> bool {
     vendor_hit || (a.vendors.is_empty() && type_hit)
 }
 
+/// Read-only facts about the PC that decide whether a vendor app is reinstalled by the BIOS.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BoardInfo {
+    pub manufacturer: String,
+    pub product: String,
+    /// `%SystemRoot%\System32\Wpbbin.exe` exists: firmware injects software at boot.
+    pub wpbt_present: bool,
+    /// Windows downloads device software automatically (the default).
+    pub windows_auto_install: bool,
+}
+
+/// Does the board manufacturer string (for example "Micro-Star International Co., Ltd.")
+/// belong to the vendor named in a `BiosHint`?
+pub(crate) fn board_matches_vendor(vendor: &str, manufacturer: &str) -> bool {
+    let m = manufacturer.to_lowercase();
+    let keys: &[&str] = match vendor.to_lowercase().as_str() {
+        "msi" => &["micro-star", "msi"],
+        "asus" => &["asus"],
+        "gigabyte" => &["gigabyte", "aorus"],
+        _ => return false,
+    };
+    keys.iter().any(|k| m.contains(k))
+}
+
 /// Pure matcher. `procs` are image names, `svcs` are service short and display names.
 pub fn evaluate(
     known: &[KnownApp],
     procs: &[String],
     svcs: &[String],
     devices: &[Device],
+) -> Vec<Conflict> {
+    evaluate_with(known, procs, svcs, devices, &BoardInfo::default())
+}
+
+/// `evaluate` plus board facts for BIOS-reinstall guidance.
+pub fn evaluate_with(
+    known: &[KnownApp],
+    procs: &[String],
+    svcs: &[String],
+    devices: &[Device],
+    board: &BoardInfo,
 ) -> Vec<Conflict> {
     let mut out = Vec::new();
     for app in known {
@@ -90,6 +126,16 @@ pub fn evaluate(
         if affected.is_empty() && !app.always_report {
             continue;
         }
+        let bios: Option<BiosHint> = app
+            .bios_reinstall
+            .clone()
+            .filter(|h| board.wpbt_present || board_matches_vendor(&h.vendor, &board.manufacturer));
+        let reinstall_likely = bios.is_some() && board.wpbt_present;
+        let win_hint = if bios.is_some() && board.windows_auto_install {
+            app.windows_auto_install_hint.clone()
+        } else {
+            None
+        };
         out.push(Conflict {
             app_id: app.id.clone(),
             name: app.name.clone(),
@@ -100,6 +146,9 @@ pub fn evaluate(
             fix: app.fix.clone(),
             closable: app.closable,
             warnings: app.warnings.clone(),
+            bios_reinstall: bios,
+            reinstall_likely,
+            windows_auto_install_hint: win_hint,
         });
     }
     out.sort_by(|a, b| (a.severity as u8, &a.app_id).cmp(&(b.severity as u8, &b.app_id)));
@@ -133,7 +182,18 @@ pub fn scan(devices: &[Device]) -> Vec<Conflict> {
         procs.push(OS_DYNAMIC_LIGHTING.to_string());
     }
     let svcs = sys::list_running_services();
-    evaluate(known_apps(), &procs, &svcs, devices)
+    evaluate_with(known_apps(), &procs, &svcs, devices, board_info())
+}
+
+/// Board facts, read once per run (they cannot change without a reboot).
+pub fn board_info() -> &'static BoardInfo {
+    static INFO: std::sync::OnceLock<BoardInfo> = std::sync::OnceLock::new();
+    INFO.get_or_init(|| BoardInfo {
+        manufacturer: sys::board_value("BaseBoardManufacturer"),
+        product: sys::board_value("BaseBoardProduct"),
+        wpbt_present: sys::wpbt_present(),
+        windows_auto_install: sys::windows_auto_install(),
+    })
 }
 
 /// True when the user's explicit rules exclude this device. `Ignore` mode never excludes.
@@ -297,6 +357,37 @@ mod sys {
         out
     }
 
+    /// String value under `HKLM\HARDWARE\DESCRIPTION\System\BIOS` (read only).
+    pub fn board_value(name: &str) -> String {
+        use winreg::enums::HKEY_LOCAL_MACHINE;
+        use winreg::RegKey;
+        RegKey::predef(HKEY_LOCAL_MACHINE)
+            .open_subkey("HARDWARE\\DESCRIPTION\\System\\BIOS")
+            .and_then(|k| k.get_value::<String, _>(name))
+            .map(|v| v.trim().to_string())
+            .unwrap_or_default()
+    }
+
+    pub fn wpbt_present() -> bool {
+        let root = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+        std::path::Path::new(&root)
+            .join("System32")
+            .join("Wpbbin.exe")
+            .exists()
+    }
+
+    /// False when `PreventDeviceMetadataFromNetwork` = 1 (the user chose "No").
+    pub fn windows_auto_install() -> bool {
+        use winreg::enums::HKEY_LOCAL_MACHINE;
+        use winreg::RegKey;
+        let off = RegKey::predef(HKEY_LOCAL_MACHINE)
+            .open_subkey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Device Metadata")
+            .and_then(|k| k.get_value::<u32, _>("PreventDeviceMetadataFromNetwork"))
+            .map(|v| v == 1)
+            .unwrap_or(false);
+        !off
+    }
+
     /// Windows 11 "Use Dynamic Lighting on my devices". Missing value is treated as off
     /// (unverified: the exact key is not publicly documented).
     pub fn dynamic_lighting_enabled() -> bool {
@@ -326,6 +417,15 @@ mod sys {
     }
     pub fn dynamic_lighting_enabled() -> bool {
         false
+    }
+    pub fn board_value(_: &str) -> String {
+        String::new()
+    }
+    pub fn wpbt_present() -> bool {
+        false
+    }
+    pub fn windows_auto_install() -> bool {
+        true
     }
 }
 
@@ -583,6 +683,128 @@ mod tests {
             should_yield(&devs[0], &st, &conflicts),
             "dismissed still yields"
         );
+    }
+
+    fn board(m: &str, wpbt: bool, auto: bool) -> BoardInfo {
+        BoardInfo {
+            manufacturer: m.into(),
+            product: "X".into(),
+            wpbt_present: wpbt,
+            windows_auto_install: auto,
+        }
+    }
+
+    fn mobo_devs() -> Vec<Device> {
+        vec![
+            dev("m", "openrgb", "MSI", DeviceType::Motherboard, Some(0x1462)),
+            dev(
+                "a",
+                "openrgb",
+                "ASUS",
+                DeviceType::Motherboard,
+                Some(0x0B05),
+            ),
+            dev(
+                "g",
+                "openrgb",
+                "Gigabyte",
+                DeviceType::Motherboard,
+                Some(0x1044),
+            ),
+        ]
+    }
+
+    fn run(b: &BoardInfo, p: &[&str]) -> Vec<Conflict> {
+        evaluate_with(known_apps(), &s(p), &[], &mobo_devs(), b)
+    }
+
+    #[test]
+    fn bios_hint_attaches_for_matching_board_vendor() {
+        let out = run(
+            &board("Micro-Star International Co., Ltd.", false, true),
+            &["MSI Center.exe"],
+        );
+        let c = out.iter().find(|c| c.app_id == "msi_center").unwrap();
+        assert_eq!(c.bios_reinstall.as_ref().unwrap().vendor, "MSI");
+        assert!(!c.reinstall_likely);
+        assert!(c.windows_auto_install_hint.is_some());
+        let out = run(
+            &board("ASUSTeK COMPUTER INC.", false, true),
+            &["ArmouryCrate.exe"],
+        );
+        assert!(out[0]
+            .bios_reinstall
+            .as_ref()
+            .unwrap()
+            .setting
+            .contains("ARMOURY"));
+        let out = run(
+            &board("Gigabyte Technology Co., Ltd.", false, true),
+            &["GCC.exe"],
+        );
+        assert_eq!(out[0].app_id, "gigabyte_gcc");
+        assert!(out[0].bios_reinstall.is_some());
+    }
+
+    #[test]
+    fn bios_hint_absent_on_other_board_without_wpbt() {
+        let out = run(
+            &board("ASUSTeK COMPUTER INC.", false, true),
+            &["MSI Center.exe"],
+        );
+        assert!(out[0].bios_reinstall.is_none());
+        assert!(out[0].windows_auto_install_hint.is_none());
+        let out = evaluate(known_apps(), &s(&["MSI Center.exe"]), &[], &mobo_devs());
+        assert!(out[0].bios_reinstall.is_none() && !out[0].reinstall_likely);
+    }
+
+    #[test]
+    fn wpbt_presence_attaches_hint_and_marks_likely() {
+        let out = run(&board("Other Board Co", true, true), &["MSI Center.exe"]);
+        assert!(out[0].bios_reinstall.is_some());
+        assert!(out[0].reinstall_likely);
+    }
+
+    #[test]
+    fn windows_line_omitted_when_off_and_unrelated_apps_get_no_hint() {
+        let out = run(
+            &board("ASUSTeK COMPUTER INC.", true, false),
+            &["ArmouryCrate.exe"],
+        );
+        assert!(out[0].bios_reinstall.is_some());
+        assert!(out[0].windows_auto_install_hint.is_none());
+        let out = evaluate_with(
+            known_apps(),
+            &s(&["iCUE.exe", "vgc.exe"]),
+            &[],
+            &fixture(),
+            &board("ASUSTeK COMPUTER INC.", true, true),
+        );
+        assert!(!out.is_empty());
+        for c in out {
+            assert!(
+                c.bios_reinstall.is_none() && !c.reinstall_likely,
+                "{}",
+                c.app_id
+            );
+        }
+    }
+
+    /// `cargo test --lib live_board_info_prints -- --ignored --nocapture`
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn live_board_info_prints() {
+        let b = board_info();
+        println!("board: {:?} / {:?}", b.manufacturer, b.product);
+        println!("wpbbin present: {}", b.wpbt_present);
+        println!("windows auto-install on: {}", b.windows_auto_install);
+        for c in scan(&real_devices()) {
+            println!(
+                "{} bios={:?} likely={}",
+                c.app_id, c.bios_reinstall, c.reinstall_likely
+            );
+        }
     }
 
     /// The hardware on the development PC (as reported by OpenRGB).

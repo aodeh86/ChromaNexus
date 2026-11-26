@@ -45,3 +45,14 @@ ours: boolean,
  */
 can_elevate: boolean, };
 
+export type PawnioStatus = { 
+/**
+ * The driver service exists (or an uninstall entry names PawnIO).
+ */
+installed: boolean, 
+/**
+ * The driver service is running right now. It may start on demand, so `false` with
+ * `installed` is normal.
+ */
+running: boolean, };
+

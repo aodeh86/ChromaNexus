@@ -9,6 +9,20 @@ export type FixKind = "CloseApp" | "StopService" | "DisableModule" | "DisablePlu
 
 export type Fix = { kind: FixKind, text: string, };
 
+export type BiosHint = { 
+/**
+ * Board vendor: "MSI", "ASUS" or "Gigabyte".
+ */
+vendor: string, 
+/**
+ * Name of the BIOS option to disable.
+ */
+setting: string, 
+/**
+ * Where to find it (menu path; varies by board).
+ */
+path_hint: string, };
+
 export type Affects = { 
 /**
  * USB vendor ids (decimal in JSON).
@@ -61,13 +75,34 @@ close_order: Array<string>,
 /**
  * Consequences shown in the confirm dialog (for example, audio routing stops).
  */
-warnings: Array<string>, };
+warnings: Array<string>, 
+/**
+ * BIOS option that reinstalls this app after an uninstall (MSI, ASUS, Gigabyte boards).
+ */
+bios_reinstall: BiosHint | null, 
+/**
+ * Text for the Windows "Change device installation settings" step.
+ */
+windows_auto_install_hint: string | null, };
 
 export type Conflict = { app_id: string, name: string, running_processes: Array<string>, running_services: Array<string>, affected_devices: Array<DeviceId>, severity: Severity, fix: Fix, 
 /**
  * Mirrors `KnownApp::closable`: the UI shows "Close app" only when true.
  */
-closable: boolean, warnings: Array<string>, };
+closable: boolean, warnings: Array<string>, 
+/**
+ * Set when the vendor BIOS may reinstall this app: the board matches the vendor
+ * or the WPBT binary is present.
+ */
+bios_reinstall: BiosHint | null, 
+/**
+ * True when `Wpbbin.exe` exists in System32 (firmware injects software at boot).
+ */
+reinstall_likely: boolean, 
+/**
+ * Windows device-installation step; absent when Windows already downloads nothing.
+ */
+windows_auto_install_hint: string | null, };
 
 export type ExclusionMode = "YieldDevices" | "Ignore";
 

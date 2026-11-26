@@ -2,11 +2,11 @@
 // `?openrgb=missing` in the URL simulates a PC without OpenRGB.
 // `?conflict=1` simulates a running vendor app that conflicts with the mouse.
 
-import type { Api, EventHandlers, StateMap } from './api';
+import type { Api, EventHandlers, StateMap, UpdateInfo } from './api';
 import { EFFECT_CATALOG } from './effects';
 import { mockBuiltinScenes } from './mock-scenes';
 import type { CloseReport, ClosePreview, Conflict, ConflictSettings } from './conflicts.gen';
-import type { AutoSizeReport, EngineProbe, SetupState } from './setup.gen';
+import type { AutoSizeReport, EngineProbe, PawnioStatus, SetupState } from './setup.gen';
 import type {
   ApplyReport,
   AvailabilityEvent,
@@ -168,7 +168,21 @@ export interface MockOptions {
   conflict?: boolean;
   /** The first close attempt cannot stop the service without administrator rights. */
   closeNeedsAdmin?: boolean;
+  /** What the update check finds: an update (default), nothing (`null`), or a failure (`'error'`). */
+  update?: UpdateInfo | null | 'error';
 }
+
+export const MOCK_VERSION = '0.1.2';
+
+const DEMO_UPDATE: UpdateInfo = {
+  version: '0.2.0',
+  notes: [
+    'Faster device scan.',
+    'New scenes for racing and ambient lighting.',
+    'Fixes a rare crash when a USB device is unplugged during an effect.'
+  ].join('\n'),
+  date: '2026-12-01T10:00:00Z'
+};
 
 const DEMO_CONFLICT: Conflict = {
   app_id: 'steelseries_gg',
@@ -179,7 +193,10 @@ const DEMO_CONFLICT: Conflict = {
   severity: 'Block',
   fix: { kind: 'CloseApp', text: 'Quit SteelSeries GG from the tray, or yield the mouse to it.' },
   closable: true,
-  warnings: ['Audio routed through Sonar will stop. Closing SteelSeries GG also closes Sonar and removes its virtual audio devices until GG is started again.']
+  warnings: ['Audio routed through Sonar will stop. Closing SteelSeries GG also closes Sonar and removes its virtual audio devices until GG is started again.'],
+  bios_reinstall: null,
+  reinstall_likely: false,
+  windows_auto_install_hint: null
 };
 
 export function createMock(options: MockOptions = {}): { api: Api; events: EventHandlers } {
@@ -209,6 +226,11 @@ export function createMock(options: MockOptions = {}): { api: Api; events: Event
     allow_warned: []
   };
   let started = false;
+  // `?pawnio=missing` previews the missing-driver card.
+  let pawnio: PawnioStatus =
+    typeof location !== 'undefined' && new URLSearchParams(location.search).get('pawnio') === 'missing'
+      ? { installed: false, running: false }
+      : { installed: true, running: true };
   const probe = (): EngineProbe => ({
     source: missing ? 'Missing' : 'Bundled',
     path: missing ? null : 'C:\Program Files\Chroma Nexus\resources\openrgb\OpenRGB.exe',
@@ -260,7 +282,9 @@ export function createMock(options: MockOptions = {}): { api: Api; events: Event
     openrgb: { host: '127.0.0.1', port: 6742, auto_launch: true, exe_path: null },
     prefer_backend: ['openrgb', 'dynlight'],
     destroy_webview_when_hidden: true,
-    skin_color: VIOLET
+    skin_color: VIOLET,
+    auto_update: true,
+    last_update_check: 0
   };
 
   const emitState = (id: DeviceId) =>
@@ -479,6 +503,28 @@ export function createMock(options: MockOptions = {}): { api: Api; events: Event
       return report;
     },
     setupReapply: async () => {},
+    pawnioStatus: async (): Promise<PawnioStatus> => ({ ...pawnio }),
+    pawnioInstall: async (): Promise<PawnioStatus> => {
+      await new Promise((r) => setTimeout(r, 600));
+      pawnio = { installed: true, running: true };
+      return { ...pawnio };
+    },
+    exportDiagnostics: async (path) => path,
+    appVersion: async () => MOCK_VERSION,
+    checkUpdate: async () => {
+      await new Promise((r) => setTimeout(r, 400));
+      const u = options.update === undefined ? DEMO_UPDATE : options.update;
+      if (u === 'error') throw { code: 'update', message: 'Could not reach the update server' };
+      return u ? structuredClone(u) : null;
+    },
+    installUpdate: async (onProgress) => {
+      const total = 12_000_000;
+      for (let done = 0; done < total; done += 1_500_000) {
+        onProgress({ done, total });
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      onProgress({ done: total, total });
+    },
     effectCatalog: async () => structuredClone(EFFECT_CATALOG),
     startEffect: async (id, params) => {
       if (!EFFECT_CATALOG.some((e) => e.id === id)) throw { code: 'not_found', message: `unknown effect '${id}'` };

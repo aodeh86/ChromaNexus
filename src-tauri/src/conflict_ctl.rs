@@ -195,6 +195,9 @@ mod tests {
             },
             closable: true,
             warnings: vec![],
+            bios_reinstall: None,
+            reinstall_likely: false,
+            windows_auto_install_hint: None,
         }
     }
 

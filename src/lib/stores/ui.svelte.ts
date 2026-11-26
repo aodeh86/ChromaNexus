@@ -7,6 +7,8 @@ export interface Toast {
   id: number;
   text: string;
   kind: 'info' | 'error';
+  /** Optional button shown next to the text (for example "Show in folder"). */
+  action?: { label: string; run: () => void };
 }
 
 export function errorText(e: unknown): string {
@@ -27,9 +29,9 @@ export class UiStore {
     this.route = r;
   }
 
-  toast(text: string, kind: Toast['kind'] = 'info', ms = 3600): void {
+  toast(text: string, kind: Toast['kind'] = 'info', ms = 3600, action?: Toast['action']): void {
     const id = ++this.#seq;
-    this.toasts = [...this.toasts.slice(-2), { id, text, kind }];
+    this.toasts = [...this.toasts.slice(-2), { id, text, kind, action }];
     setTimeout(() => this.dismiss(id), ms);
   }
 

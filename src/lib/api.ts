@@ -28,12 +28,25 @@ import type { CloseReport, ClosePreview, Conflict, ConflictSettings } from './co
 import type { BuiltinScene, EffectInfo, EffectParams } from './effects.gen';
 import type { EffectRef } from './types.gen';
 
-import type { AutoSizeReport, EngineProbe, SetupState } from './setup.gen';
+import type { AutoSizeReport, EngineProbe, PawnioStatus, SetupState } from './setup.gen';
 
 export type { BuiltinScene, EffectInfo, EffectParams, EffectRef };
-export type { ApiError, AutoSizeReport, CloseReport, ClosePreview, Conflict, ConflictSettings, EngineProbe, SetupState };
+export type { ApiError, AutoSizeReport, CloseReport, ClosePreview, Conflict, ConflictSettings, EngineProbe, PawnioStatus, SetupState };
 
 export type StateMap = Record<DeviceId, DeviceState>;
+
+/** A newer release found by the updater. */
+export interface UpdateInfo {
+  version: string;
+  notes: string | null;
+  date: string | null;
+}
+
+/** Download progress; `total` is null when the server sends no length. */
+export interface UpdateProgress {
+  done: number;
+  total: number | null;
+}
 
 /** Interface implemented by both the real Tauri API and `api.mock.ts`. */
 export interface Api {
@@ -99,6 +112,18 @@ export interface Api {
   setupAutoSize(): Promise<AutoSizeReport>;
   /** Write the known state to these devices again. */
   setupReapply(devices: DeviceId[]): Promise<void>;
+  /** PawnIO driver (RAM, motherboard and GPU lighting), read-only. */
+  pawnioStatus(): Promise<PawnioStatus>;
+  /** Install PawnIO with winget (one UAC prompt). Resolves with the new state. */
+  pawnioInstall(): Promise<PawnioStatus>;
+  /** Write the debug bundle (.zip) to `path`; resolves with the file written. */
+  exportDiagnostics(path: string): Promise<string>;
+  /** Running app version. */
+  appVersion(): Promise<string>;
+  /** Ask the release feed for a newer version. */
+  checkUpdate(): Promise<UpdateInfo | null>;
+  /** Download and install the update found by `checkUpdate`, then restart the app. */
+  installUpdate(onProgress: (p: UpdateProgress) => void): Promise<void>;
 }
 
 export const EVENTS = {
@@ -139,6 +164,8 @@ export const events: EventHandlers = {
   onEffectChanged: (cb) => on<EffectRef | null>(EVENTS.effectChanged, cb),
   onSetupNotice: (cb) => on<string>(EVENTS.setupNotice, cb)
 };
+
+let pendingUpdate: import('@tauri-apps/plugin-updater').Update | null = null;
 
 export const api: Api = {
   listDevices: () => invoke('list_devices'),
@@ -188,7 +215,31 @@ export const api: Api = {
   setupEngineProbe: () => invoke('setup_engine_probe'),
   setupStartEngine: (elevated) => invoke('setup_start_engine', { elevated }),
   setupAutoSize: () => invoke('setup_auto_size'),
-  setupReapply: (devices) => invoke('setup_reapply', { devices })
+  setupReapply: (devices) => invoke('setup_reapply', { devices }),
+  pawnioStatus: () => invoke('pawnio_status'),
+  pawnioInstall: () => invoke('pawnio_install'),
+  exportDiagnostics: (path) => invoke('export_diagnostics', { path }),
+  appVersion: async () => (await import('@tauri-apps/api/app')).getVersion(),
+  checkUpdate: async () => {
+    const { check } = await import('@tauri-apps/plugin-updater');
+    pendingUpdate = await check();
+    return pendingUpdate
+      ? { version: pendingUpdate.version, notes: pendingUpdate.body ?? null, date: pendingUpdate.date ?? null }
+      : null;
+  },
+  installUpdate: async (onProgress) => {
+    if (!pendingUpdate) throw new Error('No update to install. Check for updates first.');
+    let done = 0;
+    let total: number | null = null;
+    await pendingUpdate.downloadAndInstall((e) => {
+      if (e.event === 'Started') total = e.data.contentLength ?? null;
+      else if (e.event === 'Progress') done += e.data.chunkLength;
+      else return;
+      onProgress({ done, total });
+    });
+    const { relaunch } = await import('@tauri-apps/plugin-process');
+    await relaunch();
+  }
 };
 
 // Re-exported for convenience.
