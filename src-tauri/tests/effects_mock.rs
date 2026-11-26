@@ -772,7 +772,7 @@ async fn excluded_device_gets_one_static_color_per_scene() {
     let red = Color::new(255, 0, 0);
     let blue = Color::new(0, 0, 255);
     p.engine
-        .start_effect(eref("breathing", &params_with(vec![red])))
+        .start_effect(eref("strobe", &params_with(vec![red])))
         .await
         .unwrap();
     eventually("frames", || frames(&p.mock).len() >= 5).await;
@@ -848,4 +848,131 @@ async fn effects_without_colors_use_a_fixed_representative() {
         .unwrap();
     eventually("fire", || !kb_solids(&p.kb).is_empty()).await;
     assert_eq!(kb_solids(&p.kb), vec![Color::new(0xFF, 0x5A, 0x14)]);
+}
+
+// ---- devices with onboard animations --------------------------------------------------------
+
+fn kb_onboard(kb: &MockHandle) -> Vec<(String, EffectParams)> {
+    kb.calls()
+        .into_iter()
+        .filter_map(|c| match c {
+            Call::Onboard {
+                dev,
+                effect_id,
+                params,
+            } if dev == kb_id() => Some((effect_id, params)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn onboard_effect_is_one_write_per_change_and_none_per_frame() {
+    let p = pair().await;
+    p.kb.accept_onboard(true);
+    p.engine
+        .start_effect(eref("rainbow_wave", &EffectParams::default()))
+        .await
+        .unwrap();
+    // Plenty of frames go to the other device; the keyboard gets one write and no frames.
+    eventually("frames", || frames(&p.mock).len() >= 10).await;
+    assert_eq!(kb_onboard(&p.kb).len(), 1);
+    assert_eq!(kb_onboard(&p.kb)[0].0, "rainbow_wave");
+    assert!(kb_solids(&p.kb).is_empty());
+    assert!(!p
+        .kb
+        .calls()
+        .iter()
+        .any(|c| matches!(c, Call::ApplyFrame(_))));
+
+    // Brightness alone changes nothing on the keyboard.
+    let mut q = EffectParams {
+        brightness: 30,
+        ..EffectParams::default()
+    };
+    p.engine.update_effect_params(q.clone()).await.unwrap();
+    sleep(Duration::from_millis(200)).await;
+    assert_eq!(kb_onboard(&p.kb).len(), 1);
+
+    // A burst of speed changes is held back and coalesced into one later write.
+    for s in [60u8, 70, 80, 90] {
+        q.speed = s;
+        p.engine.update_effect_params(q.clone()).await.unwrap();
+    }
+    sleep(Duration::from_millis(500)).await;
+    assert_eq!(
+        kb_onboard(&p.kb).len(),
+        1,
+        "speed must wait for the 2 s gap"
+    );
+    eventually("coalesced speed write", || kb_onboard(&p.kb).len() == 2).await;
+    sleep(Duration::from_millis(300)).await;
+    let all = kb_onboard(&p.kb);
+    assert_eq!(all.len(), 2);
+    assert_eq!(all[1].1.speed, 90);
+}
+
+#[tokio::test]
+async fn onboard_effect_rewrites_on_replace_and_color_change_only() {
+    let p = pair().await;
+    p.kb.accept_onboard(true);
+    let a = vec![Color::new(255, 0, 0), Color::new(0, 255, 0)];
+    p.engine
+        .start_effect(eref("aurora", &params_with(a.clone())))
+        .await
+        .unwrap();
+    eventually("first", || kb_onboard(&p.kb).len() == 1).await;
+    // Same scene again: nothing.
+    p.engine
+        .start_effect(eref("aurora", &params_with(a.clone())))
+        .await
+        .unwrap();
+    sleep(Duration::from_millis(200)).await;
+    assert_eq!(kb_onboard(&p.kb).len(), 1);
+    // New colors: one write at once.
+    p.engine
+        .update_effect_params(params_with(vec![
+            Color::new(0, 0, 255),
+            Color::new(255, 0, 255),
+        ]))
+        .await
+        .unwrap();
+    eventually("recolor", || kb_onboard(&p.kb).len() == 2).await;
+    // A scene with no matching animation falls back to one static color.
+    p.engine
+        .start_effect(eref("strobe", &params_with(vec![Color::new(9, 9, 9)])))
+        .await
+        .unwrap();
+    eventually("static", || kb_solids(&p.kb) == vec![Color::new(9, 9, 9)]).await;
+    assert_eq!(kb_onboard(&p.kb).len(), 2);
+}
+
+#[tokio::test]
+async fn onboard_effect_gives_back_the_stored_color_or_black() {
+    let p = pair().await;
+    p.kb.accept_onboard(true);
+    let stored = Color::new(10, 200, 30);
+    p.engine
+        .set_color(Target::Device(kb_id()), stored)
+        .await
+        .unwrap();
+    p.kb.clear_calls();
+    p.engine
+        .start_effect(eref("color_cycle", &EffectParams::default()))
+        .await
+        .unwrap();
+    eventually("onboard", || kb_onboard(&p.kb).len() == 1).await;
+    p.engine.stop_effect().await.unwrap();
+    eventually("restore", || kb_solids(&p.kb) == vec![stored]).await;
+
+    // Nothing stored: the animation is ended with black.
+    let q = pair().await;
+    q.kb.accept_onboard(true);
+    q.engine
+        .start_effect(eref("color_cycle", &EffectParams::default()))
+        .await
+        .unwrap();
+    eventually("onboard", || kb_onboard(&q.kb).len() == 1).await;
+    q.engine.stop_effect().await.unwrap();
+    eventually("black", || kb_solids(&q.kb) == vec![Color::BLACK]).await;
 }

@@ -40,14 +40,33 @@ The keyboard saves every color to its memory (the color survived unplug and repl
 
 - `Limiter`: at most one write per second per (opcode, area): keys color, perimeter color,
   brightness keys, brightness perimeter, newest value only, unchanged values dropped.
-- Effects never reach the device: `engine/fx.rs` `eligible()` skips it
-  (`excluded_from_effects`), and `apply_frame` is a no-op. It keeps its static color while
-  effects run on other devices. The UI says so in Device detail and in the Advanced device list.
+- Effect frames never reach the device: `engine/fx.rs` `eligible()` skips it
+  (`excluded_from_effects`), and `apply_frame` is a no-op. It gets the scene as one onboard
+  animation or one static color while effects run on other devices. The UI says so in Device detail and in the Advanced device list.
 - After a replug the wanted values are written once more, still paced by the limiter.
+
+## Onboard effects
+
+`proto.rs` also builds three animations (keys 0x30 and perimeter 0x33, same layouts on both):
+mode 03 wave `speed 04 n <n x RGB POS>` (n 2..5), mode 04 color cycle `speed 03 0a <10 x RGB>`,
+mode 0b duo `00 02 <2 x RGB POS>`. The keys frames of all three were verified on the keyboard;
+the perimeter ones reuse the layouts (03 and 0b seen in the capture, 04 inferred). Length byte =
+0x80 | bytes after `43 LL 00`. A color and an effect on one area share a limiter slot, so the
+newest write wins and order is kept.
+
+- `fx_map.rs` maps an effect id + params to a wave (0a, moving), a fade (03, whole keyboard), the cycle, the duo, or one static color.
+- The engine's follower path (`engine/fx.rs`) calls `Backend::apply_onboard` once per effect
+  start, replace or color change; a speed change is coalesced to one write per 2 s. Never per
+  frame. On stop it restores the stored color (black when none, so an animation cannot outlive
+  the scene).
+- Speed byte: observed 0x16..=0x64. App speed 0 maps to 0x16 and 100 to 0x64. VERIFIED on the
+  keyboard: a larger byte is faster.
+- The UI keeps a copy of the animated ids (`KEYBOARD_ANIMATED` in `src/lib/effects.ts`); a Rust
+  test compares it with `fx_map.rs`.
 
 ## Not done
 
-- Perimeter modes other than static (breathing, wave, multi-stop): never sent, effects are excluded.
+- Other onboard modes (05, key-reactive 0x37): never sent. Wave (0a) always sends direction 0.
 - Per-key colors: the mask is all-on in every capture. No per-key command is known.
 
 ## Conflicts

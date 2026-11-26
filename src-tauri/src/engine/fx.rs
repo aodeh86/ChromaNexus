@@ -13,6 +13,8 @@ use tokio::time::{timeout, Instant};
 
 use super::{Engine, Key, Slot};
 use crate::backend::BackendError;
+use crate::backends::nzxt::fx_map;
+use crate::backends::nzxt::proto::OnboardEffect;
 use crate::effects::compat::{self, Pace, Pacer};
 use crate::effects::runner::Runner;
 use crate::effects::{self, DeviceLayout, EffectParams, Frame, Layout};
@@ -23,6 +25,22 @@ use crate::model::*;
 const FRAME_TIMEOUT: Duration = Duration::from_millis(750);
 /// Wait before retrying after a failed frame write.
 const RETRY: Duration = Duration::from_secs(1);
+/// Speed changes reach an onboard animation at most this often: every write is saved to the
+/// keyboard's memory, and a slider drags through many values.
+const ONBOARD_SPEED_GAP: Duration = Duration::from_secs(2);
+
+/// What an excluded device was last given for the running scene.
+pub(super) struct Follow {
+    /// The scene's static stand-in color (what was written when no animation applies).
+    color: Color,
+    /// The scene's identity for animation purposes (effect id and resolved colors); `None` when
+    /// the scene has no matching animation.
+    sig: Option<(String, Vec<Color>)>,
+    /// The device accepted an onboard animation (not just the static color).
+    onboard: bool,
+    speed: u8,
+    sent_at: Instant,
+}
 
 pub(super) struct ActiveEffect {
     pub eref: EffectRef,
@@ -45,7 +63,9 @@ pub(super) struct ActiveEffect {
     pub compat_wait: bool,
     /// Devices kept out of animation (they save every write) and the one static color each
     /// was last given, so a scene still reaches them without a frame stream.
-    pub follow: HashMap<DeviceId, Color>,
+    pub follow: HashMap<DeviceId, Follow>,
+    /// When a held-back speed change for an onboard animation may be sent.
+    pub follow_due: Option<Instant>,
 }
 
 /// One solid color through the device's single-color path (hardware Static on OpenRGB).
@@ -71,6 +91,28 @@ async fn write_solid(
     {
         Ok(r) => r,
         Err(_) => Err(BackendError::Io("solid write timed out".into())),
+    }
+}
+
+/// Ask the device's backend to start its own animation for the scene (`Ok(false)`: none fits).
+async fn write_onboard(
+    slots: &[Slot],
+    backend: &str,
+    id: &DeviceId,
+    effect: &str,
+    params: &EffectParams,
+) -> Result<bool, BackendError> {
+    let slot = slots
+        .iter()
+        .find(|s| s.id == backend)
+        .ok_or(BackendError::NotConnected)?;
+    let guard = slot
+        .backend
+        .try_lock()
+        .map_err(|_| BackendError::NotConnected)?;
+    match timeout(FRAME_TIMEOUT, guard.apply_onboard(id, effect, params)).await {
+        Ok(r) => r,
+        Err(_) => Err(BackendError::Io("onboard write timed out".into())),
     }
 }
 
@@ -288,6 +330,7 @@ impl Engine {
             pacer: Pacer::default(),
             compat_wait: false,
             follow,
+            follow_due: None,
         });
         self.rebuild_effect();
         self.sync_followers().await;
@@ -352,6 +395,23 @@ impl Engine {
 
     /// One tick: advance the clock, render, send what changed.
     pub(super) async fn effect_tick(&mut self) {
+        let due = self
+            .effect
+            .as_ref()
+            .is_some_and(|e| e.follow_due.is_some_and(|t| t <= Instant::now()));
+        if due {
+            self.sync_followers().await;
+        }
+        self.effect_tick_inner().await;
+        // A held-back onboard speed change needs its own wake-up, even with nothing to draw.
+        if let Some(e) = self.effect.as_mut() {
+            if let Some(at) = e.follow_due {
+                e.next_tick = Some(e.next_tick.map_or(at, |n| n.min(at)));
+            }
+        }
+    }
+
+    async fn effect_tick_inner(&mut self) {
         if self.effect.is_none() {
             return;
         }
@@ -444,13 +504,30 @@ impl Engine {
         }
     }
 
-    /// Give every excluded device the scene's one static color, once per change. Devices the
-    /// effect no longer covers get their stored color back.
+    /// Give every excluded device the scene once per change: its own matching animation when
+    /// it has one (a speed change is held back to one write per [`ONBOARD_SPEED_GAP`]), else
+    /// one static color. Devices the effect no longer covers get their stored color back.
     pub(super) async fn sync_followers(&mut self) {
         let Some(e) = self.effect.as_ref() else {
             return;
         };
-        let color = effects::primary_color(&e.eref.id, &e.params);
+        let id = e.eref.id.clone();
+        let params = e.params.clone();
+        let color = effects::primary_color(&id, &params);
+        let plan = fx_map::plan(&id, &params);
+        let sig = plan
+            .is_onboard()
+            .then(|| (id.clone(), effects::resolve_colors(&id, &params)));
+        let speed_matters = matches!(
+            plan,
+            fx_map::Plan::Onboard(
+                OnboardEffect::Wave { .. }
+                    | OnboardEffect::Fade { .. }
+                    | OnboardEffect::ColorCycle { .. }
+            )
+        );
+        let now = Instant::now();
+        let mut due: Option<Instant> = None;
         let mut want: Vec<Device> = Vec::new();
         for d in &self.devices {
             if d.available
@@ -471,8 +548,30 @@ impl Engine {
             .collect();
         let todo: Vec<Device> = want
             .into_iter()
-            .filter(|d| e.follow.get(&d.id) != Some(&color))
+            .filter(|d| match e.follow.get(&d.id) {
+                None => true,
+                Some(f) => match &sig {
+                    None => f.sig.is_some() || f.color != color,
+                    Some(_) if f.sig != sig => true,
+                    Some(_) if f.onboard && speed_matters && f.speed != params.speed => {
+                        let at = f.sent_at + ONBOARD_SPEED_GAP;
+                        if now >= at {
+                            true
+                        } else {
+                            due = Some(due.map_or(at, |x| x.min(at)));
+                            false
+                        }
+                    }
+                    Some(_) => false,
+                },
+            })
             .collect();
+        if let Some(e) = self.effect.as_mut() {
+            e.follow_due = due;
+            if let Some(at) = due {
+                e.next_tick = Some(e.next_tick.map_or(at, |n| n.min(at)));
+            }
+        }
         for id in gone {
             if let Some(e) = self.effect.as_mut() {
                 e.follow.remove(&id);
@@ -481,13 +580,35 @@ impl Engine {
             self.restore_device(&id);
         }
         for d in todo {
-            match write_solid(&self.slots, &d.backend, &d.id, color).await {
-                Ok(()) => {
-                    if let Some(e) = self.effect.as_mut() {
-                        e.follow.insert(d.id.clone(), color);
+            let onboard = if sig.is_some() {
+                match write_onboard(&self.slots, &d.backend, &d.id, &id, &params).await {
+                    Ok(yes) => Some(yes),
+                    Err(err) => {
+                        tracing::debug!("onboard effect to {} failed: {err}", d.id);
+                        None
                     }
                 }
-                Err(err) => tracing::debug!("scene color to {} failed: {err}", d.id),
+            } else {
+                Some(false)
+            };
+            let Some(onboard) = onboard else { continue };
+            if !onboard {
+                if let Err(err) = write_solid(&self.slots, &d.backend, &d.id, color).await {
+                    tracing::debug!("scene color to {} failed: {err}", d.id);
+                    continue;
+                }
+            }
+            if let Some(e) = self.effect.as_mut() {
+                e.follow.insert(
+                    d.id.clone(),
+                    Follow {
+                        color,
+                        sig: sig.clone(),
+                        onboard,
+                        speed: params.speed,
+                        sent_at: Instant::now(),
+                    },
+                );
             }
         }
     }
@@ -498,12 +619,23 @@ impl Engine {
     pub(super) async fn finish_stop(&mut self, old: Option<ActiveEffect>, skip: &[DeviceId]) {
         let Some(e) = old else { return };
         // Excluded devices get their stored color back, once.
-        for id in e.follow.keys() {
+        let mut blank: Vec<Device> = Vec::new();
+        for (id, f) in &e.follow {
             if skip.contains(id) {
                 continue;
             }
             self.invalidate_device(id);
             self.restore_device(id);
+            // An onboard animation keeps playing by itself: with no stored color to put back,
+            // end it with black.
+            if f.onboard && !self.states.get(id).is_some_and(super::has_content) {
+                blank.extend(self.devices.iter().find(|d| &d.id == id).cloned());
+            }
+        }
+        for d in blank {
+            if let Err(err) = write_solid(&self.slots, &d.backend, &d.id, Color::BLACK).await {
+                tracing::debug!("blackout of {} failed: {err}", d.id);
+            }
         }
         let mut black: Vec<(&'static str, Frame)> = Vec::new();
         let mut solid_black: Vec<(&'static str, DeviceId)> = Vec::new();

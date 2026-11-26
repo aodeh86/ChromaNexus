@@ -1,9 +1,11 @@
 <script lang="ts">
   import { api } from '../lib/backend-ref';
+  import { keyboardAnimates, paramsFromRef, resolveColors } from '../lib/effects';
   import { kindLabel } from '../lib/leds';
   import { ui } from '../lib/stores/ui.svelte';
   import type { Color, Device } from '../lib/types.gen';
   import { devicesStore as store } from '../lib/stores/devices.svelte';
+  import { effectsStore as fx } from '../lib/stores/effects.svelte';
   import BrightnessSlider from './BrightnessSlider.svelte';
   import ColorControls from './ColorControls.svelte';
   import ModeSegment from './ModeSegment.svelte';
@@ -24,6 +26,12 @@
   const mode = $derived(store.activeMode(device));
   const activeModeObj = $derived(device.modes.find((m) => m.index === mode));
   const showZones = $derived(device.zones.length > 1 || device.zones.some((z) => z.resizable));
+
+  const kbAnimates = $derived.by(() => {
+    const a = fx.active;
+    const i = a ? fx.info(a.id) : undefined;
+    return !!a && !!i && keyboardAnimates(i.id, resolveColors(i, paramsFromRef(i, a.params).colors));
+  });
 
   let compat = $state(false);
   const loadCompat = async (id: string): Promise<void> => {
@@ -90,7 +98,13 @@
   {/if}
 
   {#if device.backend === 'nzxt'}
-    <div class="sub">Effects are not supported on this device (it saves to keyboard memory). It follows the scene's main color as one static color.</div>
+    <div class="sub">
+      {#if kbAnimates}
+        Plays a matching built-in keyboard animation. It saves to keyboard memory, so it changes only when the scene, its colors or its speed change.
+      {:else}
+        Effects are not drawn on this device (it saves to keyboard memory). It follows the scene's main color as one static color; scenes with a matching built-in animation play it.
+      {/if}
+    </div>
   {:else}
     <div class="row">
       <div class="lbl">

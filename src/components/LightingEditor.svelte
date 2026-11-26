@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { toHex } from '../lib/color';
-  import { LOOK_TYPES, hardwareCapable, lookKey, paramsFromRef, resolveColors, sameEffect, targetLabel, toggleTarget, type EffectParams } from '../lib/effects';
+  import { LOOK_TYPES, hardwareCapable, keyboardAnimates, lookKey, paramsFromRef, resolveColors, sameEffect, targetLabel, toggleTarget, type EffectParams } from '../lib/effects';
   import { REACTIVE_NOTE, sceneCategory, type SceneMeta } from '../lib/scenes';
   import { devicesStore } from '../lib/stores/devices.svelte';
   import { effectsStore as fx } from '../lib/stores/effects.svelte';
@@ -15,7 +15,8 @@
   import SidePanel from './SidePanel.svelte';
   import Toggle from './Toggle.svelte';
 
-  const NO_FX_NOTE = "Follows the scene's main color (static).";
+  const STATIC_NOTE = "This scene has no matching keyboard animation, so the keyboard follows its main color (static).";
+  const ANIMATED_NOTE = 'Plays a matching built-in keyboard animation.';
   let slot = $state(0);
   let picking = $state(false);
   let advanced = $state(false);
@@ -31,6 +32,7 @@
   const shownColors = $derived(solid ? colors.slice(0, 1) : colors);
   const slotIdx = $derived(Math.min(slot, Math.max(0, shownColors.length - 1)));
   const slotColor = $derived(shownColors[slotIdx]);
+  const kbNote = $derived(info && keyboardAnimates(info.id, colors) ? ANIMATED_NOTE : STATIC_NOTE);
   const hw = $derived(info && params ? hardwareCapable(info, devicesStore.devices, params.targets) : []);
   const allIds = $derived(devicesStore.devices.map((d) => d.id));
   const chooseDevices = $derived(params?.targets != null);
@@ -169,11 +171,11 @@
               {#each devicesStore.devices as d (d.id)}
                 {@const noFx = d.backend === 'nzxt'}
                 {@const on = !noFx && (params.targets?.includes(d.id) ?? false)}
-                <button type="button" class="chip" class:on class:off={noFx} disabled={noFx} aria-pressed={on} title={noFx ? NO_FX_NOTE : undefined} onclick={() => live({ targets: toggleTarget(params.targets ?? [], d.id) })}>{d.name}</button>
+                <button type="button" class="chip" class:on class:off={noFx} disabled={noFx} aria-pressed={on} title={noFx ? kbNote : undefined} onclick={() => live({ targets: toggleTarget(params.targets ?? [], d.id) })}>{d.name}</button>
               {/each}
             </div>
             {#if devicesStore.devices.some((d) => d.backend === 'nzxt')}
-              <div class="sub">{NO_FX_NOTE}</div>
+              <div class="sub">{kbNote}</div>
             {/if}
           {/if}
           <div class="sub">{targetLabel(params.targets, devicesStore.count)}</div>

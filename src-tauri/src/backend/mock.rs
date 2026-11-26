@@ -6,6 +6,7 @@ use async_trait::async_trait;
 use tokio::sync::mpsc;
 
 use super::{Backend, BackendError, BackendEvent};
+use crate::effects::EffectParams;
 use crate::model::*;
 
 /// A call recorded by [`MockBackend`].
@@ -26,6 +27,12 @@ pub enum Call {
         value: u8,
     },
     ApplyFrame(Vec<(DeviceId, Vec<Color>)>),
+    /// `apply_onboard` that the mock accepted (see [`MockHandle::accept_onboard`]).
+    Onboard {
+        dev: DeviceId,
+        effect_id: String,
+        params: EffectParams,
+    },
     ResizeZone {
         dev: DeviceId,
         zone: u32,
@@ -41,6 +48,8 @@ struct Shared {
     /// When set, every write fails with this error.
     fail: Option<BackendError>,
     connected: bool,
+    /// `apply_onboard` answers `true` and records a call.
+    onboard: bool,
     /// Backend id reported to the engine; empty means "mock".
     id: &'static str,
     events: Option<mpsc::Sender<BackendEvent>>,
@@ -60,6 +69,10 @@ impl MockHandle {
     /// Make all subsequent writes fail (`None` to clear).
     pub fn inject_failure(&self, err: Option<BackendError>) {
         self.0.lock().unwrap().fail = err;
+    }
+    /// Make `apply_onboard` succeed (default: `Ok(false)`).
+    pub fn accept_onboard(&self, yes: bool) {
+        self.0.lock().unwrap().onboard = yes;
     }
     pub fn set_devices(&self, devices: Vec<Device>) {
         self.0.lock().unwrap().devices = devices;
@@ -312,6 +325,24 @@ impl Backend for MockBackend {
             let _ = tx.send(BackendEvent::DevicesChanged(self.id())).await;
         }
         Ok(())
+    }
+
+    async fn apply_onboard(
+        &self,
+        dev: &DeviceId,
+        effect_id: &str,
+        params: &EffectParams,
+    ) -> Result<bool, BackendError> {
+        if !self.shared.lock().unwrap().onboard {
+            return Ok(false);
+        }
+        self.check_write(Some(dev))?;
+        self.record(Call::Onboard {
+            dev: dev.clone(),
+            effect_id: effect_id.into(),
+            params: params.clone(),
+        });
+        Ok(true)
     }
 
     async fn apply_frame(&self, frame: &[(DeviceId, Vec<Color>)]) -> Result<(), BackendError> {

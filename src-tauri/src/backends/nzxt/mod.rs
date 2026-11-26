@@ -2,7 +2,8 @@
 //!
 //! One device, two zones (keys, perimeter), one static color each plus brightness. The keyboard saves what it
 //! receives, so writes go through a limiter (one per second per opcode, newest value only,
-//! unchanged values skipped) and effects never reach it. See `NOTES.md`.
+//! unchanged values skipped). Effect frames never reach it; a scene with a matching built-in
+//! animation starts it with one write per change (`fx_map`). See `NOTES.md`.
 
 use std::sync::mpsc as std_mpsc;
 use std::sync::{Arc, Mutex};
@@ -12,11 +13,13 @@ use async_trait::async_trait;
 use tokio::sync::mpsc;
 
 use crate::backend::{Backend, BackendError, BackendEvent};
+use crate::effects::EffectParams;
 use crate::model::{
     BackendStatus, Color, ColorSpec, Device, DeviceCaps, DeviceId, DeviceType, HardwareKey, Led,
     ModeParams, Zone, ZoneKind,
 };
 
+pub mod fx_map;
 mod hid;
 pub mod proto;
 
@@ -394,6 +397,26 @@ impl Backend for NzxtBackend {
 
     async fn set_mode(&self, _: &DeviceId, _: u32, _: &ModeParams) -> Result<(), BackendError> {
         Err(BackendError::Unsupported)
+    }
+
+    /// One onboard animation write per area, never a frame stream. `Ok(false)` when the scene
+    /// has no matching keyboard animation (the caller then sends one static color).
+    async fn apply_onboard(
+        &self,
+        dev: &DeviceId,
+        effect_id: &str,
+        params: &EffectParams,
+    ) -> Result<bool, BackendError> {
+        match fx_map::plan(effect_id, params) {
+            fx_map::Plan::Static(_) => Ok(false),
+            fx_map::Plan::Onboard(fx) => {
+                self.queue(
+                    dev,
+                    &[Command::KeysEffect(fx), Command::PerimeterEffect(fx)],
+                )?;
+                Ok(true)
+            }
+        }
     }
 
     async fn set_hw_brightness(&self, dev: &DeviceId, v: u8) -> Result<(), BackendError> {

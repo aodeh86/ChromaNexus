@@ -52,7 +52,7 @@ The NZXT keyboard is supported directly, without OpenRGB. It has two zones, **Ke
 - **Color.** One static color for each zone.
 - **Brightness.** The keyboard's own brightness.
 
-The keyboard does not run effects, and per-key colors are not supported yet. While effects run on your other devices, the keyboard keeps the scene's main color as a static color on both zones. Only static colors are supported on the perimeter.
+The keyboard does not draw effects frame by frame (it saves every write), and per-key colors are not supported yet. While a scene runs on your other devices, the keyboard plays a matching built-in animation (wave, color cycle or two-color flow) when it has one, otherwise it holds the scene's main color. Changing the speed updates the animation at most every two seconds.
 
 The keyboard stores each color in its own memory, so Chroma Nexus sends a change to it at most once per second for each setting, and it skips a value that has not changed. A color or brightness change may therefore take a moment to appear. NZXT CAM must be closed while Chroma Nexus controls the keyboard. See [Conflicts](#conflicts).
 

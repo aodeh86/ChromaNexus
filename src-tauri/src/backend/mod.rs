@@ -3,6 +3,7 @@
 use async_trait::async_trait;
 use tokio::sync::mpsc;
 
+use crate::effects::EffectParams;
 pub use crate::model::{BackendStatus, Hint};
 use crate::model::{Color, ColorSpec, Device, DeviceId, ModeParams};
 
@@ -61,6 +62,17 @@ pub trait Backend: Send + Sync {
         _size: u32,
     ) -> Result<(), BackendError> {
         Err(BackendError::Unsupported)
+    }
+    /// Start the device's own built-in animation that matches effect `effect_id`, once (devices
+    /// that save every write; never per frame). `Ok(false)`: nothing matches or the device has
+    /// no such animation, so the caller falls back to one static color.
+    async fn apply_onboard(
+        &self,
+        _dev: &DeviceId,
+        _effect_id: &str,
+        _params: &EffectParams,
+    ) -> Result<bool, BackendError> {
+        Ok(false)
     }
     async fn apply_frame(&self, frame: &[(DeviceId, Vec<Color>)]) -> Result<(), BackendError>;
 }

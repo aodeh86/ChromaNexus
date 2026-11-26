@@ -781,6 +781,26 @@ export const BUILTIN_SCENES: BuiltinScene[] = [
 ];
 
 /** Catalog entry for an effect id. */
+/**
+ * Effects the NZXT keyboard plays with one of its own built-in animations. Mirrors
+ * `WAVE_IDS`, `FADE_IDS`, `CYCLE_IDS` and `DUO_IDS` in `src-tauri/src/backends/nzxt/fx_map.rs` (a Rust test
+ * compares both). Everything else shows as one static color.
+ */
+export const KEYBOARD_ANIMATED = [
+  'rainbow_wave', 'waves', 'aurora', 'plasma', 'comet', 'scanner', 'meteor', 'rain', 'lava_lamp',
+  'twinkle', 'radar', 'ripple', 'tachometer', 'fireworks', 'glitch',
+  'breathing', 'heartbeat', 'neon_pulse', 'candle',
+  'color_cycle',
+  'team_split', 'police_siren'
+];
+
+/** Whether the keyboard plays a matching built-in animation for this effect (else static). */
+export function keyboardAnimates(id: string, colors: Color[]): boolean {
+  if (id === 'static_gradient') return colors.length >= 2 && !sameColor(colors[0], colors[1]);
+  if (id === 'neon') return colors.length >= 2;
+  return KEYBOARD_ANIMATED.includes(id);
+}
+
 export const effectInfo = (id: string, catalog: EffectInfo[] = EFFECT_CATALOG): EffectInfo | undefined => catalog.find((e) => e.id === id);
 
 // ---- the Lighting editor: effect "types" ----------------------------------------------------------

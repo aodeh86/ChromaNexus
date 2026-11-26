@@ -60,7 +60,7 @@ The effect ticker lives in `engine/fx.rs`, as part of the engine actor. It is de
 - Devices with a matching hardware mode (`hardware: true`) run that mode through `set_mode` and receive no frames. Their previous state is restored when the effect stops.
 - **Compatibility mode.** A device with `compat_static` on (stored in `device_prefs.json`) receives one solid color per frame, the average of its frame, through `set_colors` (the hardware Static path on OpenRGB) instead of `apply_frame`. Updates are limited to 10 per second per device and unchanged colors are skipped. The Cooler Master mouse (VID_2516 PID_0101) is seeded on.
 - **Live tuning.** `update_effect_params` retunes the running `Runner` (speed, brightness) without restarting the effect. The UI coalesces calls to 10 per second.
-- Devices that cannot take frames are skipped. `eligible()` in `engine/fx.rs` drops a device when its backend reports `excluded_from_effects` (the NZXT keyboard, see [NZXT backend](#nzxt-backend)). Such a device keeps its static color while effects run on the others.
+- Devices that cannot take frames are skipped. `eligible()` in `engine/fx.rs` drops a device when its backend reports `excluded_from_effects` (the NZXT keyboard, see [NZXT backend](#nzxt-backend)). Such a device gets the scene as one onboard animation or one static color (never frames) while effects run on the others.
 - A device the user takes over manually while an effect runs is released from the effect.
 - Stopping the effect, or **All off**, clears the next tick. `EffectChanged` is emitted with the new state.
 

@@ -403,3 +403,105 @@ Confidence: high (4 observed frames, ack confirmed, same layout as the proven ke
   62816 t=  61.040 IN  43e500330001ffffffffff1f0000000000000000000000003e9f2d
   62837 t=  61.085 IN  438200010001ffffffffff1f0000000000000000000000003e9f2d
 ```
+
+## Onboard effects (third capture, nzxt-fx.pcap)
+Keyboard at bus 1 address 10. CAM cycled KEYS effects (t=59-120 s), then PERIMETER effects (t=127-175 s), brightness at 105-108 and 178-182 s. The user did not give the effect order, so mode names below are guesses from parameters. Every effect is ONE write (one 0x30/0x33/0x37 frame, ack `43 82 00 01 <echo>` ~45 ms later); no streaming [O]. After the init reads (t<29 s) CAM sent only 0x30/0x33/0x37/0x41 writes; no profile select, save, flash, or commit frame was seen [O].
+
+### Common frame [O]
+- Keys: opcode 0x30 (and 0x37 for key-reactive modes), `43 <0x80|N> 00 <op> 00 MODE <mask 18 B> <params>`; mask = `ff ff ff 5f ff ff ff 6f fd 6f 27 76 08 43 08 40 00 00`.
+- Perimeter: opcode 0x33, `43 <0x80|N> 00 33 00 MODE ff ff ff ff ff 1f <12 x 00> <params>`.
+- Params are identical between the keys and perimeter versions of a mode (same MODE byte, same layout) [O].
+- 0x37 (keys only, 3 modes) is not seen on the perimeter [O].
+
+### Parameter vocabulary (inferred)
+Parameters appear as `[speed/aux bytes] [color block]`. Color block variants seen:
+- `00` : none, firmware default colors (e.g. rainbow) [O]
+- `02 R G B` : one color [O in 0x37 and mode 05]
+- `04 N <N x (R G B POS)>` : N gradient stops, POS 00..ff [O; 5-stop and 2-stop seen]
+- `03 N <N x (R G B)>` : N plain colors [O in mode 04, N=10]
+Speed byte: 0x46 default and CAM slider changes it (0x64, 0x32, 0x1b, 0x16 seen) [O values; scale meaning I]. Byte after speed in mode 03: 00 or 01 = direction [I].
+
+### Mode table
+| Area | Op | MODE | Params after mask (hex, from capture) | Guess | Conf. |
+|---|---|---|---|---|---|
+| keys, perim | 30 / 33 | 01 | `R G B` (static, captures 1-2) | Static | high |
+| keys, perim | 30 / 33 | 03 | `64 04 05 7800fc00 ff50003f ff0da77f ffd200bf 39fb00ff` ; also `64 00`, `32 00`, `64 01`, `1b 01`, `16 01` (no colors) ; `64 04 02 00ffd300 0d00ffff` | Wave: speed + direction + optional gradient stops (default colors = rainbow) | medium |
+| keys, perim | 30 / 33 | 04 | `46 00` ; `46 01` ; `46 03 0a ff0000 ff7f00 ffff00 7fff00 00ff00 00ff7f 00ffff 007fff 0000ff 8b00ff` | Spectrum / color cycle (speed, dir, 10-color list) | medium-low |
+| keys, perim | 30 / 33 | 05 | `00 46 01 00` ; `00 46 0a 02 510079` ; `00 46 01 04 05 <5 stops>` ; also `01 46 01 00` | Pulse/flow type with aux byte first, then speed, color block | low |
+| keys, perim | 30 / 33 | 0a | `00 46 04 05 <5 stops>` ; `01 46 04 05 <5 stops>` ; `01 46 00` ; `01 46 01` (perimeter) | Gradient shift (aux byte 00/01 = direction/flag) | low |
+| keys, perim | 30 / 33 | 0b | `00 02 9000ff00 ff9f00ff` ; perimeter also `02 02 9000ff00 ff9f00ff` | Breathing / two-color fade (first byte likely speed 00..?) | low |
+| keys only | 37 | 07 | `46 00 03 02 ffe500` | Key-reactive (typing) variant | low |
+| keys only | 37 | 08 | `46 00 02 510079` | Key-reactive variant with one color (ripple?) | low |
+| keys only | 37 | 09 | `46 00 01 02 510079` | Key-reactive variant (ripple/fade?) | low |
+
+Full examples (copied):
+```
+keys 0b   43 9f 00 30 00 0b ffffff5fffffff6ffd6f277608430840 0000 00 02 9000ff00 ff9f00ff
+keys 03   43 ac 00 30 00 03 <mask> 64 04 05 7800fc00 ff50003f ff0da77f ffd200bf 39fb00ff
+keys 04   43 b6 00 30 00 04 <mask> 46 03 0a ff0000 ff7f00 ffff00 7fff00 00ff00 00ff7f 00ffff 007fff 0000ff 8b00ff
+keys 05   43 99 00 30 00 05 <mask> 00 46 01 00
+keys 0a   43 ad 00 30 00 0a <mask> 00 46 04 05 <5 stops>
+keys 37/8 43 9b 00 37 00 08 <mask> 46 00 02 510079
+perim 03  43 ac 00 33 00 03 ffffffffff1f 00*12 64 04 05 <5 stops>
+perim 03 slow  33 00 03 ffffffffff1f 00*12 32 00
+perim 04  33 00 04 ffffffffff1f 00*12 46 00
+perim 0b  33 00 0b ffffffffff1f 00*12 00 02 9000ff00 ff9f00ff
+```
+Brightness unchanged: `41 00 LL` keys, `41 01 LL` perimeter (seen 0x64, 0x32, 0x52, 0x0f). Brightness is separate from effect frames [O].
+
+### Safe choices (observed, one write each)
+- Static: 30/33 MODE 01 `R G B` - high confidence.
+- Wave/rainbow: MODE 03, params `46 00` (default colors, speed 0x46, direction 00) - frame observed with speed/dir values 64/32/1b/16 and 00/01, but the exact "default rainbow" frame was `64 00` on the perimeter [O]; medium.
+- Spectrum cycle: MODE 04 `46 00` - observed, medium-low (name uncertain).
+- Breathing: MODE 0b is the only two-color-fade-looking mode - low; verify visually before shipping.
+- Everything else: verify by sending the captured frame once and watching the device.
+
+### DO-NOT-SEND (all from init/read phase, unknown effect)
+Opcodes 0x01, 0x02, 0x03, 0x09, 0x31, 0x34, 0x38, 0x40, 0x44, 0x48, 0x51, 0x53, 0x54, 0x55, 0x56, 0x57, 0x5a, 0x5c, 0x75, 0x88, 0x97. They may select or write profiles. The byte after the opcode in effect frames (P=00) is a profile index in all captures; never change it.
+
+### Appendix: effect writes only (full frames, trailing zeros trimmed)
+```
+t=  59.87 439f0030000bffffff5fffffff6ffd6f277608430840000000029000ff00ff9f00ff
+t=  66.78 43ac00300003ffffff5fffffff6ffd6f27760843084000006404057800fc00ff50003fff0da77fffd200bf39fb00ff
+t=  72.74 439700300004ffffff5fffffff6ffd6f27760843084000004600
+t=  81.03 439700300004ffffff5fffffff6ffd6f27760843084000004601
+t=  83.17 43b600300004ffffff5fffffff6ffd6f277608430840000046030aff0000ff7f00ffff007fff0000ff0000ff7f00ffff007fff0000ff8b00ff
+t=  86.33 43ad0030000affffff5fffffff6ffd6f2776084308400000004604057800fc00ff50003fff0da77fffd200bf39fb00ff
+t=  93.77 439900300005ffffff5fffffff6ffd6f277608430840000000460100
+t=  99.19 439c00300005ffffff5fffffff6ffd6f277608430840000000460a02510079
+t= 100.72 43ae00300005ffffff5fffffff6ffd6f277608430840000000460104057800fc00ff50003fff0da77fffd200bf39fb00ff
+t= 105.07 438300410064
+t= 106.29 438300410032
+t= 108.04 438300410064
+t= 111.66 439b00370008ffffff5fffffff6ffd6f2776084308400000460002510079
+t= 115.76 439c00370009ffffff5fffffff6ffd6f277608430840000046000102510079
+t= 119.74 439c00370007ffffff5fffffff6ffd6f277608430840000046000302ffe500
+t= 127.20 439f0033000bffffffffff1f00000000000000000000000000029000ff00ff9f00ff
+t= 130.72 439f0033000bffffffffff1f00000000000000000000000002029000ff00ff9f00ff
+t= 133.10 43ac00330003ffffffffff1f0000000000000000000000006404057800fc00ff50003fff0da77fffd200bf39fb00ff
+t= 137.68 43a000330003ffffffffff1f00000000000000000000000064040200ffd3000d00ffff
+t= 138.90 43a000330003ffffffffff1f000000000000000000000000640402ff0000000000ffff
+t= 142.05 439700330003ffffffffff1f0000000000000000000000006400
+t= 143.41 439700330003ffffffffff1f0000000000000000000000003200
+t= 143.59 439700330003ffffffffff1f0000000000000000000000003200
+t= 146.59 439700330003ffffffffff1f0000000000000000000000006400
+t= 148.19 439700330003ffffffffff1f0000000000000000000000006401
+t= 149.49 439700330003ffffffffff1f0000000000000000000000001b01
+t= 149.83 439700330003ffffffffff1f0000000000000000000000001601
+t= 151.28 439700330004ffffffffff1f0000000000000000000000004600
+t= 154.47 43b600330004ffffffffff1f00000000000000000000000046030aff0000ff7f00ffff007fff0000ff0000ff7f00ffff007fff0000ff8b00ff
+t= 157.06 439700330004ffffffffff1f0000000000000000000000004601
+t= 158.64 43ad0033000affffffffff1f000000000000000000000000004604057800fc00ff50003fff0da77fffd200bf39fb00ff
+t= 160.39 43ad0033000affffffffff1f000000000000000000000000014604057800fc00ff50003fff0da77fffd200bf39fb00ff
+t= 161.88 43980033000affffffffff1f000000000000000000000000014600
+t= 165.48 43980033000affffffffff1f000000000000000000000000014601
+t= 167.28 439900330005ffffffffff1f00000000000000000000000000460100
+t= 170.05 439900330005ffffffffff1f00000000000000000000000001460100
+t= 171.26 439900330005ffffffffff1f00000000000000000000000000460100
+t= 172.58 439c00330005ffffffffff1f00000000000000000000000000460a02510079
+t= 174.57 43ae00330005ffffffffff1f00000000000000000000000000460104057800fc00ff50003fff0da77fffd200bf39fb00ff
+t= 178.04 43830041010f
+t= 178.87 438300410164
+t= 179.63 438300410052
+t= 182.35 438300410064
+```
