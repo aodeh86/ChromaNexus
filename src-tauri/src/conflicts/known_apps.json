@@ -1,0 +1,1442 @@
+[
+ {
+  "id": "steelseries_gg",
+  "name": "SteelSeries GG / Engine",
+  "vendor": "SteelSeries",
+  "processes": [
+   "SteelSeriesGG.exe",
+   "SteelSeriesEngine.exe",
+   "SteelSeriesGGClient.exe",
+   "SteelSeriesGGEZ.exe",
+   "SteelSeriesSonar.exe"
+  ],
+  "services": [
+   "SteelSeriesGGUpdateServiceProxy"
+  ],
+  "affects": {
+   "vids": [
+    4152
+   ],
+   "vendors": [
+    "SteelSeries"
+   ],
+   "device_types": [],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Close SteelSeries GG, or turn off lighting for the device in GG. Audio routed through Sonar will stop while GG is closed. GG starts again at Windows sign-in unless you turn that off in GG settings."
+  },
+  "always_report": false,
+  "uncertain": [],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [
+   "SteelSeriesGG.exe",
+   "SteelSeriesEngine.exe",
+   "SteelSeriesGGEZ.exe",
+   "SteelSeriesSonar.exe",
+   "SteelSeriesGGClient.exe"
+  ],
+  "warnings": [
+   "Audio routed through Sonar will stop. Closing SteelSeries GG also closes Sonar and removes its virtual audio devices until GG is started again."
+  ]
+ },
+ {
+  "id": "corsair_icue",
+  "name": "Corsair iCUE",
+  "vendor": "Corsair",
+  "processes": [
+   "iCUE.exe",
+   "iCUEDevicePluginHost.exe",
+   "Corsair.Service.exe",
+   "CorsairService.exe",
+   "CorsairLLAService.exe",
+   "CorsairDeviceControlService.exe"
+  ],
+  "services": [
+   "CorsairService",
+   "Corsair.Service",
+   "CorsairLLAService"
+  ],
+  "affects": {
+   "vids": [
+    6940
+   ],
+   "vendors": [
+    "Corsair"
+   ],
+   "device_types": [
+    "Dram"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "StopService",
+   "text": "Quit iCUE (tray > Quit), stop CorsairService / CorsairLLAService, or uninstall iCUE. Closing the window does not stop the service. For DRAM, disable the iCUE lighting module for Vengeance RGB."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes"
+  ],
+  "sources": [
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "razer_synapse3",
+  "name": "Razer Synapse 3",
+  "vendor": "Razer",
+  "processes": [
+   "Razer Synapse 3.exe",
+   "Razer Synapse Service.exe",
+   "Razer Synapse Service Process.exe",
+   "RazerCentralService.exe",
+   "Razer Central.exe",
+   "RazerCentral.exe",
+   "GameManagerService.exe",
+   "GameManagerService3.exe"
+  ],
+  "services": [
+   "Razer Synapse Service",
+   "Razer Central Service",
+   "Razer Game Manager Service"
+  ],
+  "affects": {
+   "vids": [
+    5426
+   ],
+   "vendors": [
+    "Razer"
+   ],
+   "device_types": [],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "StopService",
+   "text": "Quit Razer Synapse and Razer Central from the tray and stop Razer Synapse Service, or disable Chroma Connect / lighting in Synapse."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://insider.razer.com/razer-support-45/please-define-these-background-processes-15699"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "razer_synapse4",
+  "name": "Razer Synapse 4",
+  "vendor": "Razer",
+  "processes": [
+   "Razer Synapse 4.exe",
+   "RazerAppEngine.exe",
+   "RazerCentralService.exe"
+  ],
+  "services": [
+   "RazerCentralService",
+   "Razer Central Service"
+  ],
+  "affects": {
+   "vids": [
+    5426
+   ],
+   "vendors": [
+    "Razer"
+   ],
+   "device_types": [],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "StopService",
+   "text": "Quit Razer Synapse 4 from the tray and stop the Razer Central Service, or uninstall Synapse."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://insider.razer.com/razer-support-45/please-define-these-background-processes-15699"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "razer_chroma_sdk",
+  "name": "Razer Chroma SDK / Chroma Connect",
+  "vendor": "Razer",
+  "processes": [
+   "RzSDKService.exe",
+   "RzSDKServer.exe",
+   "RzSDKClient.exe"
+  ],
+  "services": [
+   "Razer Chroma SDK Service",
+   "Razer Chroma SDK Server",
+   "RzChromaSDKService"
+  ],
+  "affects": {
+   "vids": [
+    5426
+   ],
+   "vendors": [
+    "Razer"
+   ],
+   "device_types": [],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Warn",
+  "fix": {
+   "kind": "StopService",
+   "text": "Stop the Razer Chroma SDK Service, or disable Chroma Connect in Synapse. Games using Chroma keep overwriting lighting."
+  },
+  "always_report": false,
+  "uncertain": [
+   "services (name RzChromaSDKService not found in sources; the documented name is Razer Chroma SDK Service)"
+  ],
+  "sources": [
+   "https://insider.razer.com/razer-support-45/please-define-these-background-processes-15699",
+   "https://developer.razer.com/works-with-chroma/chroma-faq/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "logitech_ghub",
+  "name": "Logitech G HUB",
+  "vendor": "Logitech",
+  "processes": [
+   "lghub.exe",
+   "lghub_agent.exe",
+   "lghub_system_tray.exe",
+   "lghub_updater.exe"
+  ],
+  "services": [
+   "LGHUB*",
+   "LogiRegistryService"
+  ],
+  "affects": {
+   "vids": [
+    1133
+   ],
+   "vendors": [
+    "Logitech"
+   ],
+   "device_types": [],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "StopService",
+   "text": "Quit G HUB (tray > Quit) and stop the G HUB service, or disable lighting sync in G HUB for the device."
+  },
+  "always_report": false,
+  "uncertain": [
+   "services"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [
+   "lghub.exe",
+   "lghub_system_tray.exe",
+   "lghub_updater.exe",
+   "lghub_agent.exe"
+  ],
+  "warnings": []
+ },
+ {
+  "id": "logitech_lamparray",
+  "name": "Logitech LampArray Service",
+  "vendor": "Logitech",
+  "processes": [],
+  "services": [
+   "logi_lamparray_service"
+  ],
+  "affects": {
+   "vids": [
+    1133
+   ],
+   "vendors": [
+    "Logitech"
+   ],
+   "device_types": [],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Warn",
+  "fix": {
+   "kind": "DisableOsSetting",
+   "text": "This is the Logitech bridge for Windows Dynamic Lighting. Logitech lighting may also be driven by Windows. If colors flicker, turn off Dynamic Lighting for the device in Windows Settings > Personalization > Lighting. Chroma Nexus does not stop this service."
+  },
+  "always_report": false,
+  "uncertain": [],
+  "sources": [
+   "Verified on a Windows 11 PC: service logi_lamparray_service, display name Logitech LampArray Service"
+  ],
+  "closable": false,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "logitech_lgs",
+  "name": "Logitech Gaming Software",
+  "vendor": "Logitech",
+  "processes": [
+   "LCore.exe",
+   "LogiLDA.exe"
+  ],
+  "services": [
+   "LGS*",
+   "Logitech Gaming Registry Service"
+  ],
+  "affects": {
+   "vids": [
+    1133
+   ],
+   "vendors": [
+    "Logitech"
+   ],
+   "device_types": [],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Exit Logitech Gaming Software from the tray, or uninstall it."
+  },
+  "always_report": false,
+  "uncertain": [
+   "services"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "asus_armoury_crate",
+  "name": "ASUS Armoury Crate",
+  "vendor": "ASUS",
+  "processes": [
+   "ArmouryCrate*",
+   "LightingService.exe",
+   "AacAmbientLighting.exe",
+   "ROG Live Service.exe",
+   "ArmourySocketServer.exe"
+  ],
+  "services": [
+   "asComSvc",
+   "AsusCertService",
+   "AsusFanControlService",
+   "ArmouryCrate*",
+   "LightingService",
+   "ROG Live Service",
+   "AsusAppService"
+  ],
+  "affects": {
+   "vids": [
+    2821
+   ],
+   "vendors": [
+    "ASUS",
+    "ROG"
+   ],
+   "device_types": [
+    "Motherboard",
+    "Dram"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "StopService",
+   "text": "Disable Aura Sync in Armoury Crate, or close Armoury Crate and stop the ASUS Com Service (asComSvc) and LightingService. Fan control (AsusFanControlService) is never stopped. Services start again at Windows startup; Chroma Nexus does not change their startup type."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services (ArmouryCrate*, LightingService, ROG Live Service, AsusAppService)"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [
+   "AsusFanControlService",
+   "AsusCertService"
+  ],
+  "close_order": [
+   "ArmouryCrate*",
+   "ArmourySocketServer.exe",
+   "AacAmbientLighting.exe",
+   "ROG Live Service.exe",
+   "LightingService.exe"
+  ],
+  "warnings": [
+   "ASUS fan control (AsusFanControlService) and the ASUS certificate service are not lighting. They are left running.",
+   "Stopping the ASUS Com Service can disable other ASUS utilities until it starts again."
+  ]
+ },
+ {
+  "id": "asus_aura_sync",
+  "name": "ASUS Aura Sync (legacy)",
+  "vendor": "ASUS",
+  "processes": [
+   "AURA.exe",
+   "AuraService.exe",
+   "LightingService.exe",
+   "AacLightingService.exe"
+  ],
+  "services": [
+   "AuraService",
+   "LightingService",
+   "AacLightingService"
+  ],
+  "affects": {
+   "vids": [
+    2821
+   ],
+   "vendors": [
+    "ASUS"
+   ],
+   "device_types": [
+    "Dram",
+    "Motherboard"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "StopService",
+   "text": "Exit Aura, stop its service (LightingService / AuraService) or uninstall Aura Sync. Also covers Aura DRAM (SMBus) collisions."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [
+   "AURA.exe"
+  ],
+  "warnings": []
+ },
+ {
+  "id": "msi_center",
+  "name": "MSI Center",
+  "vendor": "MSI",
+  "processes": [
+   "MSI Center.exe",
+   "MSI.CentralServer.exe",
+   "MSI_Central_Service.exe",
+   "MSI Companion.exe",
+   "Mystic_Light_Service.exe"
+  ],
+  "services": [
+   "MSI Central Service",
+   "MSI_Central_Service",
+   "MSI Foundation Service",
+   "MSI_Case_Service"
+  ],
+  "affects": {
+   "vids": [
+    5218
+   ],
+   "vendors": [
+    "MSI"
+   ],
+   "device_types": [
+    "Motherboard"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "DisableModule",
+   "text": "Quit MSI Center, set the MSI Central / Foundation services to Manual and stop them, or disable the Mystic Light module. Mystic Light boards are not supported by OpenRGB."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/",
+   "https://lian-li.com/l-connect3/l3xopenrgb-beta-changelog/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "msi_mystic_light",
+  "name": "MSI Mystic Light",
+  "vendor": "MSI",
+  "processes": [
+   "MysticLight.exe",
+   "Mystic Light.exe",
+   "LedKeeper.exe",
+   "MSI_Mystic_Light.exe"
+  ],
+  "services": [
+   "MysticLight*",
+   "LedKeeper"
+  ],
+  "affects": {
+   "vids": [
+    5218
+   ],
+   "vendors": [
+    "MSI"
+   ],
+   "device_types": [
+    "Motherboard"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Exit Mystic Light (or its LED Keeper), stop its service, or uninstall."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "msi_dragon_center",
+  "name": "MSI Dragon Center",
+  "vendor": "MSI",
+  "processes": [
+   "DragonCenter.exe",
+   "Dragon Center.exe",
+   "DCv2.exe"
+  ],
+  "services": [
+   "MSI Central Service",
+   "DragonCenter*"
+  ],
+  "affects": {
+   "vids": [
+    5218
+   ],
+   "vendors": [
+    "MSI"
+   ],
+   "device_types": [
+    "Motherboard"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Exit Dragon Center, stop the MSI service, or uninstall it."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "gigabyte_rgbfusion",
+  "name": "Gigabyte RGB Fusion",
+  "vendor": "Gigabyte",
+  "processes": [
+   "RGBFusion.exe",
+   "RGBFusionService.exe",
+   "GBT_RGBFusion.exe"
+  ],
+  "services": [
+   "RGBFusion*",
+   "GIGABYTE RGB Fusion Service"
+  ],
+  "affects": {
+   "vids": [
+    4164
+   ],
+   "vendors": [
+    "Gigabyte",
+    "Aorus"
+   ],
+   "device_types": [
+    "Dram",
+    "Motherboard"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "StopService",
+   "text": "Exit RGB Fusion and stop its service (it interferes even when closed), or uninstall. Gigabyte RGB uses SMBus; only one program may access it."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "gigabyte_gcc",
+  "name": "Gigabyte Control Center",
+  "vendor": "Gigabyte",
+  "processes": [
+   "GCC.exe",
+   "GigabyteControlCenter.exe",
+   "GccService.exe",
+   "GigabyteUpdateService.exe"
+  ],
+  "services": [
+   "GigabyteUpdateService",
+   "GCC*",
+   "GIGABYTE Control Center Service"
+  ],
+  "affects": {
+   "vids": [
+    4164
+   ],
+   "vendors": [
+    "Gigabyte",
+    "Aorus"
+   ],
+   "device_types": [
+    "Dram",
+    "Motherboard"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "DisableModule",
+   "text": "Disable the RGB Fusion module in GCC, quit GCC, or stop its service."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "asrock_polychrome",
+  "name": "ASRock Polychrome RGB / RGB Sync",
+  "vendor": "ASRock",
+  "processes": [
+   "Polychrome.exe",
+   "ASRock Polychrome RGB.exe",
+   "ASRockPolychromeRGB.exe"
+  ],
+  "services": [
+   "ASRock Polychrome*",
+   "PolychromeService",
+   "ASRockRGBService"
+  ],
+  "affects": {
+   "vids": [
+    9934
+   ],
+   "vendors": [
+    "ASRock"
+   ],
+   "device_types": [
+    "Motherboard",
+    "Dram"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "StopService",
+   "text": "Exit Polychrome and stop its service (it can persist after the app closes), or uninstall. Polychrome also uses SMBus."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "nzxt_cam",
+  "name": "NZXT CAM",
+  "vendor": "NZXT",
+  "processes": [
+   "NZXT CAM.exe",
+   "NZXT.CAM.exe",
+   "NZXTCAM.exe",
+   "NZXT.CAM.Service.exe"
+  ],
+  "services": [
+   "NZXT CAM*",
+   "NZXTCAM*"
+  ],
+  "affects": {
+   "vids": [
+    7793
+   ],
+   "vendors": [
+    "NZXT"
+   ],
+   "device_types": [],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Quit CAM from the tray (and stop its service if present), or uninstall."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "hyperx_ngenuity",
+  "name": "HyperX NGENUITY",
+  "vendor": "HyperX",
+  "processes": [
+   "NGenuity.exe",
+   "HyperX NGENUITY.exe",
+   "NGENUITY2.exe",
+   "HyperX.NGenuity.exe"
+  ],
+  "services": [
+   "HyperX NGENUITY*",
+   "NGENUITY*"
+  ],
+  "affects": {
+   "vids": [
+    2385,
+    1008
+   ],
+   "vendors": [
+    "HyperX",
+    "Kingston"
+   ],
+   "device_types": [
+    "Dram"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Quit NGENUITY, or disable lighting control in it. Also covers HyperX Fury/Predator DRAM lighting."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services",
+   "vids (0x03F0 is the HP-era HyperX VID)"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "coolermaster_masterplus",
+  "name": "Cooler Master MasterPlus+",
+  "vendor": "Cooler Master",
+  "processes": [
+   "MasterPlus.exe",
+   "MasterPlus+.exe"
+  ],
+  "services": [
+   "MPService"
+  ],
+  "affects": {
+   "vids": [
+    9494
+   ],
+   "vendors": [
+    "Cooler Master",
+    "CoolerMaster"
+   ],
+   "device_types": [],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "StopService",
+   "text": "Quit MasterPlus+ and stop the MasterPlus service (MPService), or uninstall it. The service starts again at Windows startup; Chroma Nexus does not change its startup type."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [
+   "MasterPlus.exe",
+   "MasterPlus+.exe"
+  ],
+  "warnings": []
+ },
+ {
+  "id": "thermaltake_ttrgbplus",
+  "name": "Thermaltake TT RGB Plus",
+  "vendor": "Thermaltake",
+  "processes": [
+   "TT RGB Plus.exe",
+   "TTRGBPlus.exe",
+   "TT_RGB_Plus.exe",
+   "Thermaltake TT RGB Plus.exe"
+  ],
+  "services": [
+   "TTRGB*",
+   "TT RGB*"
+  ],
+  "affects": {
+   "vids": [
+    9802
+   ],
+   "vendors": [
+    "Thermaltake"
+   ],
+   "device_types": [],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Quit TT RGB Plus, or uninstall. Also covers Riing / Toughpower controllers."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "lianli_lconnect",
+  "name": "Lian Li L-Connect",
+  "vendor": "Lian Li",
+  "processes": [
+   "L-Connect 3.exe",
+   "L-Connect3.exe",
+   "L-Connect 2.exe",
+   "LConnectService.exe",
+   "LianLiService.exe"
+  ],
+  "services": [
+   "L-Connect*",
+   "LConnect*",
+   "LianLi*"
+  ],
+  "affects": {
+   "vids": [
+    3314
+   ],
+   "vendors": [
+    "Lian Li"
+   ],
+   "device_types": [],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "StopService",
+   "text": "Quit L-Connect and stop its service, or uninstall. Lian Li UNI Hub controllers use ENE chips."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services",
+   "vids (ENE VID 0x0CF2 is also used by other vendors)"
+  ],
+  "sources": [
+   "https://lian-li.com/l-connect3/l3xopenrgb-beta-changelog/",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "alienware_awcc",
+  "name": "Alienware Command Center",
+  "vendor": "Dell / Alienware",
+  "processes": [
+   "AWCC.exe",
+   "AWCCService.exe",
+   "AWCC.Service.exe",
+   "AlienFusion.exe",
+   "AlienFXSubAgent.exe"
+  ],
+  "services": [
+   "AWCCService",
+   "AlienFXSubAgent*",
+   "AWCC*"
+  ],
+  "affects": {
+   "vids": [
+    6012
+   ],
+   "vendors": [
+    "Alienware",
+    "Dell"
+   ],
+   "device_types": [],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "StopService",
+   "text": "Exit AWCC, stop AWCCService, or disable AlienFX lighting; uninstall if lighting is handled here."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/",
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "signalrgb",
+  "name": "SignalRGB",
+  "vendor": "WhirlwindFX",
+  "processes": [
+   "SignalRgbLauncher.exe",
+   "SignalRgbEngine.exe",
+   "SignalRgb.exe",
+   "SignalRgbService.exe",
+   "SignalRgb.Service.exe"
+  ],
+  "services": [
+   "SignalRgb.Service"
+  ],
+  "affects": {
+   "vids": [],
+   "vendors": [],
+   "device_types": [],
+   "all": true,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Quit SignalRGB from the tray (and disable its startup entry), or uninstall. It claims HID and SMBus devices across vendors."
+  },
+  "always_report": true,
+  "uncertain": [
+   "processes",
+   "services (SignalRgbDriver is a kernel driver that stays loaded after the app exits, so it is not matched)"
+  ],
+  "sources": [
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "jacknet_rgbsync",
+  "name": "JackNet RGB Sync",
+  "vendor": "JackNet",
+  "processes": [
+   "RGBSync.exe",
+   "JackNetRGBSync.exe",
+   "JackNet RGB Sync.exe"
+  ],
+  "services": [
+   "JackNet*"
+  ],
+  "affects": {
+   "vids": [],
+   "vendors": [],
+   "device_types": [],
+   "all": true,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Quit RGB Sync (tray), or uninstall. It drives HID and SMBus devices across vendors."
+  },
+  "always_report": true,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://www.corsair.com/us/en/explorer/gamer/accessories/list-of-programs-known-to-conflict-with-corsair-icue/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "gskill_tridentz",
+  "name": "G.Skill Trident Z Lighting Control",
+  "vendor": "G.Skill",
+  "processes": [
+   "TridentZLightingControl.exe",
+   "Trident Z Lighting Control.exe",
+   "TridentZ.exe"
+  ],
+  "services": [],
+  "affects": {
+   "vids": [],
+   "vendors": [
+    "G.Skill",
+    "GSkill",
+    "ASUS"
+   ],
+   "device_types": [
+    "Dram"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Exit Trident Z Lighting Control. Its Aura-style DRAM controller uses SMBus and also appears as ASUS Aura DRAM in OpenRGB."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "kingston_fury_ctrl",
+  "name": "Kingston FURY CTRL",
+  "vendor": "Kingston",
+  "processes": [
+   "FURY CTRL.exe",
+   "KingstonFuryCtrl.exe",
+   "Kingston FURY CTRL.exe"
+  ],
+  "services": [
+   "FURY*"
+  ],
+  "affects": {
+   "vids": [],
+   "vendors": [
+    "Kingston",
+    "HyperX"
+   ],
+   "device_types": [
+    "Dram"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Exit FURY CTRL; it controls DRAM lighting over SMBus."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "crucial_ballistix",
+  "name": "Crucial Ballistix MOD Utility",
+  "vendor": "Crucial",
+  "processes": [
+   "BallistixMOD.exe",
+   "Ballistix MOD Utility.exe",
+   "Crucial Ballistix MOD.exe"
+  ],
+  "services": [],
+  "affects": {
+   "vids": [],
+   "vendors": [
+    "Crucial",
+    "Ballistix"
+   ],
+   "device_types": [
+    "Dram"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Block",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Exit the Ballistix MOD Utility (SMBus DRAM lighting)."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services"
+  ],
+  "sources": [
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "teamgroup_rgb",
+  "name": "TeamGroup T-FORCE RGB tools",
+  "vendor": "TeamGroup",
+  "processes": [
+   "TFORCE_RGB.exe",
+   "T-FORCE RGB.exe",
+   "TeamGroupRGB.exe",
+   "Blade RGB.exe"
+  ],
+  "services": [],
+  "affects": {
+   "vids": [],
+   "vendors": [
+    "TeamGroup",
+    "T-Force",
+    "Team Group"
+   ],
+   "device_types": [
+    "Dram"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Warn",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Exit the TeamGroup lighting utility (SMBus DRAM). OpenRGB TeamGroup DDR5 detection issues are tracked separately."
+  },
+  "always_report": false,
+  "uncertain": [
+   "processes",
+   "services",
+   "tool names"
+  ],
+  "sources": [
+   "https://gitlab.com/CalcProgrammer1/OpenRGB/-/issues/4671"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "hwinfo",
+  "name": "HWiNFO",
+  "vendor": "HWiNFO",
+  "processes": [
+   "HWiNFO64.exe",
+   "HWiNFO32.exe"
+  ],
+  "services": [],
+  "affects": {
+   "vids": [],
+   "vendors": [],
+   "device_types": [
+    "Dram",
+    "Motherboard",
+    "Gpu"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Warn",
+  "fix": {
+   "kind": "CloseApp",
+   "text": "Disable HWiNFO SMBus/I2C sensor polling (Settings > Safety) or close it. Concurrent SMBus access collides with OpenRGB; enable the OpenRGB SMBus mutex setting."
+  },
+  "always_report": false,
+  "uncertain": [
+   "settings path in HWiNFO"
+  ],
+  "sources": [
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/",
+   "https://www.softpedia.com/progChangelog/OpenRGB-Changelog-263197.html"
+  ],
+  "closable": true,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "riot_vanguard",
+  "name": "Riot Vanguard",
+  "vendor": "Riot Games",
+  "processes": [
+   "vgc.exe",
+   "vgtray.exe"
+  ],
+  "services": [
+   "vgc",
+   "vgk"
+  ],
+  "affects": {
+   "vids": [],
+   "vendors": [],
+   "device_types": [
+    "Dram",
+    "Motherboard"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Warn",
+  "fix": {
+   "kind": "Other",
+   "text": "Vanguard has been known to block the inpout32 SMBus driver, so DRAM and motherboard devices may not be detected. Exit Vanguard from its tray icon or uninstall VALORANT to use SMBus devices."
+  },
+  "always_report": true,
+  "uncertain": [
+   "service names"
+  ],
+  "sources": [
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/",
+   "https://gitlab.com/CalcProgrammer1/OpenRGB/-/issues/316"
+  ],
+  "closable": false,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "faceit_ac",
+  "name": "FACEIT Anti-Cheat",
+  "vendor": "FACEIT",
+  "processes": [
+   "FACEIT.exe",
+   "FACEITService.exe"
+  ],
+  "services": [
+   "FACEIT"
+  ],
+  "affects": {
+   "vids": [],
+   "vendors": [],
+   "device_types": [
+    "Dram",
+    "Motherboard"
+   ],
+   "all": false,
+   "multi_backend_only": false
+  },
+  "severity": "Warn",
+  "fix": {
+   "kind": "Other",
+   "text": "FACEIT anti-cheat can block the OpenRGB SMBus driver; devices stop being detected. Quit FACEIT AC or uninstall it to use SMBus devices."
+  },
+  "always_report": true,
+  "uncertain": [
+   "process and service names"
+  ],
+  "sources": [
+   "https://gitlab.com/CalcProgrammer1/OpenRGB/-/issues/756",
+   "https://openrgb-wiki.readthedocs.io/en/latest/Frequently-Asked-Questions/"
+  ],
+  "closable": false,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ },
+ {
+  "id": "windows_dynamic_lighting",
+  "name": "Windows Dynamic Lighting",
+  "vendor": "Microsoft",
+  "processes": [
+   "@os:dynamic_lighting"
+  ],
+  "services": [],
+  "affects": {
+   "vids": [],
+   "vendors": [],
+   "device_types": [],
+   "all": true,
+   "multi_backend_only": true
+  },
+  "severity": "Warn",
+  "fix": {
+   "kind": "DisableOsSetting",
+   "text": "Windows Settings > Personalization > Dynamic Lighting: turn off 'Use Dynamic Lighting on my devices', or set this app as the background light controller. Otherwise Windows can override colors on HID devices."
+  },
+  "always_report": false,
+  "uncertain": [
+   "registry value used for detection (HKCU Software Microsoft Lighting AmbientLightingEnabled)"
+  ],
+  "sources": [
+   "https://support.microsoft.com/topic/8e8f22e3-e820-476c-8f9d-9ffc7b6ffcd2",
+   "https://docs.signalrgb.com/troubleshooting/software-conflicts/conflicting-programs/",
+   "https://support.fractal-design.com/support/solutions/articles/4000217317-windows-dynamic-lighting"
+  ],
+  "closable": false,
+  "never_stop": [],
+  "close_order": [],
+  "warnings": []
+ }
+]

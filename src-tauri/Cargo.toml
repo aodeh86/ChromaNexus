@@ -1,0 +1,69 @@
+[package]
+name = "chroma-nexus"
+version = "0.1.0"
+description = "Chroma Nexus - unified RGB lighting control"
+authors = ["Adel Odeh (AO)"]
+edition = "2021"
+license = "Proprietary"
+publish = false
+
+[lib]
+name = "chroma_nexus_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.6", features = [] }
+
+[dependencies]
+tauri = { version = "2.12.7", features = ["tray-icon"] }
+tauri-plugin-autostart = "2.7.0"
+tauri-plugin-single-instance = "2.5.5"
+tauri-plugin-window-state = "2.5.0"
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-dialog = "2.8.4"
+tokio = { version = "1.54", features = ["rt-multi-thread", "sync", "time", "net", "macros"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+async-trait = "0.1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-appender = "0.2"
+ts-rs = { version = "12.0", features = ["serde-json-impl"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows = { version = "0.62", features = [
+    "Devices_Lights",
+    "Devices_Enumeration",
+    "Foundation",
+    "Foundation_Collections",
+    "UI",
+    "Foundation_Metadata",
+    "Win32_System_WinRT",
+    "Win32_System_IO",
+    "Win32_Security",
+    "Win32_Media_Audio",
+    "Win32_System_Com",
+    "Win32_Storage_FileSystem",
+    "Win32_Devices_HumanInterfaceDevice",
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Services",
+    "Win32_System_Threading",
+    "Win32_System_Registry",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile = "3.27"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+

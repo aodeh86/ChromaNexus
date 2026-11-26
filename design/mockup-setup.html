@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chroma Nexus Setup</title>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0b;--hair:#ffffff12;--hair2:#ffffff22;--t1:#f4f4f5;--t2:#a1a1aa;--t3:#5c5c66;--c:#7b5cff;--ok:#34c759;--red:#ff3b30}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:var(--t1);font-family:Inter,sans-serif;display:flex;justify-content:center;padding:28px 16px;min-height:100vh}
+.win{width:1240px;max-width:100%;height:780px;border-radius:18px;background:var(--bg);border:1px solid var(--hair);overflow:hidden;position:relative;display:grid;grid-template-columns:320px 1fr}
+.amb{position:absolute;width:800px;height:520px;right:-120px;top:-240px;background:radial-gradient(closest-side,var(--c),transparent);opacity:.2;filter:blur(40px);pointer-events:none}
+.dots{font-family:Doto;font-weight:900}
+aside{border-right:1px solid var(--hair);padding:34px 28px;display:flex;flex-direction:column;position:relative}
+.brand{font-size:19px;line-height:1;margin-bottom:48px}.brand i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-left:3px;vertical-align:top}
+.step{display:flex;gap:14px;padding:12px 0;color:var(--t3);font-size:14px;align-items:flex-start}
+.step b{width:24px;height:24px;border-radius:50%;border:1px solid var(--hair2);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.step.done{color:var(--t2)}.step.done b{background:var(--ok);border-color:var(--ok);color:#000}
+.step.on{color:var(--t1)}.step.on b{background:var(--t1);color:#000;border-color:var(--t1)}
+.step small{display:block;font-size:12px;color:var(--t3);margin-top:3px}
+.foot{margin-top:auto;font-size:11px;color:var(--t3)}
+main{padding:44px 56px;position:relative;display:flex;flex-direction:column}
+.k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--t3)}
+h1{font-size:54px;line-height:1;margin:12px 0 14px}
+p.lead{color:var(--t2);font-size:15px;max-width:560px;line-height:1.6}
+.list{margin-top:30px;display:flex;flex-direction:column;gap:8px;max-width:720px}
+.row{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;padding:16px 18px;border-radius:14px;background:#ffffff06;border:1px solid var(--hair)}
+.row .n{font-size:15px;font-weight:500}.row .d{font-size:12px;color:var(--t3);margin-top:3px}
+.pill{font-size:12px;padding:6px 12px;border-radius:999px;background:#ffffff0d;color:var(--t2)}
+.pill.ok{color:var(--ok);background:#34c7591a}
+.leds{display:flex;gap:4px;margin-top:8px}.leds u{width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c)}
+.ask{margin-top:auto;display:flex;align-items:center;gap:14px;padding:22px 24px;border-radius:16px;background:#ffffff08;border:1px solid var(--hair2)}
+.ask .q{flex:1;font-size:17px;font-weight:500}.ask .q span{display:block;font-size:13px;color:var(--t2);font-weight:400;margin-top:4px}
+.btn{font:600 14px Inter;padding:12px 20px;border-radius:12px;border:1px solid var(--hair2);background:transparent;color:var(--t1);cursor:pointer}
+.btn.pri{background:var(--t1);color:#000;border-color:var(--t1)}
+</style></head><body>
+<div class="win"><div class="amb"></div>
+<aside>
+ <div class="brand dots">CHROMA<br>NEXUS<i></i></div>
+ <div class="step done"><b>✓</b><div>Lighting engine<small>OpenRGB found and started</small></div></div>
+ <div class="step done"><b>✓</b><div>Other RGB apps<small>MasterPlus closed · SteelSeries kept (audio)</small></div></div>
+ <div class="step done"><b>✓</b><div>Find devices<small>4 devices · 11 lighting channels</small></div></div>
+ <div class="step on"><b>4</b><div>Light test<small>Make sure everything responds</small></div></div>
+ <div class="step"><b>5</b><div>Pick your look<small>Choose a starting color</small></div></div>
+ <div class="foot">Setup runs once. Redo it anytime from Settings.<br><br>Adel Odeh · AO</div>
+</aside>
+<main>
+ <div class="k">Step 4 of 5</div>
+ <h1 class="dots">LIGHT TEST</h1>
+ <p class="lead">Each device below is now glowing purple, one at a time. Fans and strips on hubs were sized automatically. Just tell us if anything stays dark.</p>
+ <div class="list">
+  <div class="row"><div><div class="n">Lian Li Uni Hub · 8 channels</div><div class="d">Fans sized automatically</div><div class="leds"><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u></div></div><span class="pill ok">Lit</span></div>
+  <div class="row"><div><div class="n">ASUS PRIME Z690-P · 3 headers</div><div class="d">Strips and fans on the board</div><div class="leds"><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u></div></div><span class="pill ok">Lit</span></div>
+  <div class="row"><div><div class="n">Kingston Fury DDR5</div><div class="d">Memory</div></div><span class="pill ok">Lit</span></div>
+  <div class="row"><div><div class="n">Cooler Master mouse</div><div class="d">Mouse</div></div><span class="pill">Testing…</span></div>
+  <div class="row"><div><div class="n">NZXT keyboard</div><div class="d">Detected, not supported yet</div></div><span class="pill">Skipped</span></div>
+ </div>
+ <div class="ask"><div class="q">Is everything in your PC glowing purple?<span>If something is dark, we'll show which channel it's on and fix it with you.</span></div>
+  <button class="btn">Something's dark</button><button class="btn pri">Yes, all lit</button></div>
+</main></div>
+</body></html>

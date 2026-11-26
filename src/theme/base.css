@@ -1,0 +1,250 @@
+/* Base styles, fonts, shared primitives. Author: Adel Odeh (AO). */
+@import './tokens.css';
+
+@font-face {
+  font-family: Inter;
+  font-weight: 300;
+  font-display: swap;
+  src: url('./fonts/inter-latin-300-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/inter-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./fonts/inter-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/inter-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: Doto;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/doto-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: Doto;
+  font-weight: 900;
+  font-display: swap;
+  src: url('./fonts/doto-latin-900-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2');
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+html {
+  background: var(--bg);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--t1);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+
+input {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+.selectable {
+  user-select: text;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--t2);
+  outline-offset: 2px;
+}
+
+/* ---- typography primitives ---- */
+.k {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--t3);
+}
+.dots {
+  font-family: var(--font-dots);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.mono {
+  font-family: var(--font-mono);
+}
+.dim {
+  color: var(--t3);
+}
+.sub {
+  font-size: 12px;
+  color: var(--t3);
+  line-height: 1.5;
+}
+
+/* ---- scrollbars ---- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff22 transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #ffffff1c;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ffffff30;
+}
+
+/* ---- shared controls ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  border: 1px solid var(--hair);
+  font-size: 13px;
+  color: var(--t1);
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    opacity 0.15s;
+}
+.btn:hover:not(:disabled) {
+  background: var(--fill-4);
+  border-color: var(--hair2);
+}
+.btn:disabled {
+  opacity: 0.4;
+}
+.btn.primary {
+  background: var(--t1);
+  color: var(--bg);
+  border-color: transparent;
+  font-weight: 500;
+}
+.btn.primary:hover:not(:disabled) {
+  background: #fff;
+}
+.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--t2);
+}
+.btn.ghost:hover:not(:disabled) {
+  color: var(--t1);
+  background: var(--fill-2);
+}
+.btn.danger:hover:not(:disabled) {
+  color: var(--red);
+  border-color: #ff3b3055;
+}
+.btn.sm {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+  border-radius: var(--r-sm);
+}
+
+.field {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  border: 1px solid var(--hair);
+  color: var(--t1);
+  font-size: 13px;
+  outline: none;
+  min-width: 0;
+  transition: border-color 0.15s;
+}
+.field:focus {
+  border-color: var(--hair2);
+}
+.field.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.card {
+  background: var(--fill-1);
+  border: 1px solid var(--hair);
+  border-radius: var(--r-lg);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1px solid var(--hair);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--t3);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}

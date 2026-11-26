@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chroma Nexus v4</title>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@600;900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0b;--s1:#111113;--s2:#17171a;--hair:#ffffff12;--hair2:#ffffff1f;--t1:#f4f4f5;--t2:#a1a1aa;--t3:#5c5c66;--red:#ff3b30;--c:#7b5cff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:var(--t1);font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased;display:flex;justify-content:center;padding:28px 16px;min-height:100vh}
+.win{width:1240px;max-width:100%;height:780px;border-radius:18px;background:var(--bg);border:1px solid var(--hair);overflow:hidden;position:relative;
+ display:grid;grid-template-columns:200px 1fr 360px;box-shadow:0 40px 120px #000}
+/* ambient light from the user's actual color */
+.amb{position:absolute;width:900px;height:600px;left:120px;top:-260px;background:radial-gradient(closest-side,var(--c),transparent);opacity:.22;filter:blur(40px);pointer-events:none;transition:background .6s}
+.dots{font-family:Doto;font-weight:900;letter-spacing:.04em}
+nav{padding:26px 22px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--hair);position:relative}
+.brand{font-size:19px;margin-bottom:34px;line-height:1}
+.brand i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-left:3px;vertical-align:top}
+nav a{font-size:14px;color:var(--t3);text-decoration:none;padding:9px 0;display:flex;justify-content:space-between}
+nav a.on{color:var(--t1)}
+nav a span{font-family:"JetBrains Mono";font-size:11px}
+.navfoot{margin-top:auto;font-size:11px;color:var(--t3);line-height:1.7}
+.navfoot b{color:var(--t2);font-weight:500}
+main{padding:30px 34px;position:relative;display:flex;flex-direction:column;overflow:hidden}
+.k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--t3)}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:28px}
+.scene{font-size:64px;line-height:.95;margin-top:10px}
+.meta{text-align:right;font-size:13px;color:var(--t2);line-height:1.8}
+.meta b{color:var(--t1);font-weight:500}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:1fr 290px 44px;align-items:center;gap:20px;padding:16px 18px;border-radius:14px;background:#ffffff05;border:1px solid transparent;transition:.2s}
+.row.on{background:#ffffff0a;border-color:var(--hair2)}
+.dn{font-size:15px;font-weight:500}
+.dt{font-size:12px;color:var(--t3);margin-top:3px}
+.leds{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.leds u{width:6px;height:6px;border-radius:50%}
+.sw{width:40px;height:24px;border-radius:12px;background:#ffffff1a;position:relative}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#71717a;transition:.2s}
+.sw.on{background:var(--t1)}.sw.on:after{left:19px;background:var(--bg)}
+aside{border-left:1px solid var(--hair);background:#0d0d0fcc;backdrop-filter:blur(20px);padding:30px 28px;display:flex;flex-direction:column;gap:30px;position:relative}
+.sel{font-size:22px;font-weight:500;letter-spacing:-.01em}
+.ring{width:240px;height:240px;margin:4px auto 0;position:relative;border-radius:50%;
+ background:conic-gradient(from 90deg,#ff3b30,#ffcc00,#34c759,#00c7ff,#5856d6,#af52de,#ff2d55,#ff3b30)}
+.ring:before{content:"";position:absolute;inset:18px;border-radius:50%;background:#0d0d0f}
+.ring .cen{position:absolute;inset:44px;border-radius:50%;background:var(--c);box-shadow:0 0 60px var(--c),inset 0 0 0 1px #ffffff30;transition:.6s;display:grid;place-items:center}
+.ring .cen span{font-family:"JetBrains Mono";font-size:12px;color:#000a;mix-blend-mode:luminosity}
+.ring .h{position:absolute;width:22px;height:22px;border-radius:50%;border:3px solid #fff;background:var(--c);top:-2px;left:calc(50% + 60px);box-shadow:0 2px 10px #000}
+.slider{height:52px;border-radius:14px;background:#ffffff0d;position:relative;overflow:hidden}
+.slider b{position:absolute;inset:0 22% 0 0;background:linear-gradient(90deg,#ffffff10,#ffffff2e)}
+.slider span{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--t2)}
+.slider em{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-style:normal;font-family:Doto;font-weight:900;font-size:22px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:#ffffff0a;border-radius:12px;padding:4px}
+.seg div{text-align:center;font-size:13px;padding:9px 0;color:var(--t2);border-radius:9px}
+.seg .on{background:var(--s2);color:var(--t1);box-shadow:0 1px 0 #ffffff14 inset}
+.pre{display:flex;gap:10px}
+.pre u{width:30px;height:30px;border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 1px #ffffff26}
+.pre u.on{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--t1)}
+</style></head><body>
+<div class="win">
+<div class="amb" id="amb"></div>
+<nav>
+ <div class="brand dots">CHROMA<br>NEXUS<i></i></div>
+ <a class="on" href="#">Devices <span>06</span></a><a href="#">Scenes <span>04</span></a><a href="#">Sync</a><a href="#">Settings</a>
+ <div class="navfoot">OpenRGB · <b>connected</b><br>Dynamic Lighting · <b>foreground</b><br><br>CPU 0.0% · 24 MB<br><br>Adel Odeh · AO</div>
+</nav>
+<main>
+ <div class="hero"><div><div class="k">Active scene</div><div class="scene dots">AFTER<br>DARK</div></div>
+  <div class="meta"><b>6</b> devices<br><b>146</b> LEDs<br>Synced</div></div>
+ <div class="list" id="list"></div>
+</main>
+<aside>
+ <div><div class="k">Selected</div><div class="sel" style="margin-top:8px">Motherboard</div><div class="dt">ASUS ROG Strix Z790-E · 4 zones</div></div>
+ <div class="ring"><div class="h"></div><div class="cen"><span id="hex">#7B5CFF</span></div></div>
+ <div class="pre" id="pre"></div>
+ <div class="slider"><b></b><span>Brightness</span><em>78</em></div>
+ <div class="seg"><div class="on">Static</div><div>Breathe</div><div>Wave</div><div>Off</div></div>
+</aside>
+</div>
+<script>
+const D=[['Motherboard','ASUS ROG Strix Z790-E',42,1],['Memory','G.Skill Trident Z5 · 2 sticks',16,0],['Graphics','MSI RTX 4080 Super',16,0],['Cooling','Corsair AIO + 3 fans',64,0],['Keyboard','Razer BlackWidow V4',110,0],['Mouse','Logitech G502 X Plus',8,0]];
+const P=['#7b5cff','#ff3b30','#00c7ff','#34c759','#ffcc00','#ff2d55','#ffffff'];
+let c=P[0];
+function render(){
+ document.documentElement.style.setProperty('--c',c);document.getElementById('hex').textContent=c.toUpperCase();
+ document.getElementById('list').innerHTML=D.map(([n,d,l,s])=>{let dots='';const shown=Math.min(l,64);for(let i=0;i<shown;i++){const f=.35+.65*Math.abs(Math.sin(i*.35));dots+=`<u style="background:${c};opacity:${f.toFixed(2)};box-shadow:0 0 6px ${c}"></u>`}
+  return `<div class="row ${s?'on':''}"><div><div class="dn">${n}</div><div class="dt">${d} · ${l} LEDs</div></div><div class="leds">${dots}</div><div class="sw on"></div></div>`}).join('');
+ document.getElementById('pre').innerHTML=P.map(p=>`<u style="background:${p}" class="${p==c?'on':''}" data-c="${p}"></u>`).join('');
+ document.querySelectorAll('#pre u').forEach(u=>u.onclick=()=>{c=u.dataset.c;render()});
+}
+render();
+</script>
+</body></html>

@@ -1,0 +1,35 @@
+/* Design tokens. Author: Adel Odeh (AO). */
+:root {
+  --bg: #0a0a0b;
+  --s1: #111113;
+  --s2: #17171a;
+  --panel: #0d0d0fcc;
+  --hair: #ffffff12;
+  --hair2: #ffffff1f;
+  --fill-1: #ffffff05;
+  --fill-2: #ffffff0a;
+  --fill-3: #ffffff0d;
+  --fill-4: #ffffff1a;
+  --t1: #f4f4f5;
+  --t2: #a1a1aa;
+  --t3: #5c5c66;
+  --red: #ff3b30;
+  --ok: #34c759;
+  --warn: #ffcc00;
+
+  /* The only accent: the user's current light color (set at runtime). */
+  --c: #7b5cff;
+
+  --font-ui: Inter, 'Segoe UI', system-ui, sans-serif;
+  --font-dots: Doto, 'JetBrains Mono', monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  --r-sm: 9px;
+  --r-md: 12px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+
+  --nav-w: 200px;
+  --aside-w: 360px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

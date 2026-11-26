@@ -1,0 +1,24 @@
+OpenRGB source code offer
+=========================
+
+Chroma Nexus ships an unmodified copy of OpenRGB (OpenRGB.exe and its
+supporting libraries) in the "openrgb" folder next to the application.
+Chroma Nexus runs it as a separate background process and talks to it over
+its network SDK protocol.
+
+  Program:  OpenRGB
+  Version:  1.1.0 (as distributed through winget, package OpenRGB.OpenRGB)
+  License:  GNU General Public License, version 2 (see COPYING-GPL-2.0.txt)
+  Source:   https://gitlab.com/CalcProgrammer1/OpenRGB
+  Releases: https://gitlab.com/CalcProgrammer1/OpenRGB/-/releases
+  Website:  https://openrgb.org
+
+The complete corresponding source code for this version is available at the
+repository above. You can also request a copy of the source from the author
+of Chroma Nexus (Adel Odeh) for at least three years from the date you
+received this software.
+
+The Qt libraries (Qt6*.dll) in that folder are licensed under the GNU LGPL v3
+(https://www.qt.io/licensing/); libusb under the GNU LGPL v2.1; hidapi under
+its BSD / GPL / public-domain choice. Other binaries remain under the licenses
+of their respective authors.

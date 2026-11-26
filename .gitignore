@@ -1,0 +1,24 @@
+node_modules/
+dist/
+target/
+src-tauri/target/
+src-tauri/gen/
+*.log
+.DS_Store
+.vite/
+.env
+.env.*
+
+# local tooling and rejected design drafts
+.claude/
+design/mockup-v1.html
+design/mockup-v2.html
+design/mockup-v3.html
+
+# packaging
+src-tauri/resources/openrgb/
+src-tauri/icons/source/
+.signing/
+scripts/.signing.local
+*.pfx
+*.cer

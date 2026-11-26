@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chroma Nexus Lighting</title>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0b;--hair:#ffffff12;--hair2:#ffffff22;--t1:#f4f4f5;--t2:#a1a1aa;--t3:#5c5c66;--c:#c8ff00;--red:#ff3b30}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:var(--t1);font-family:Inter,sans-serif;display:flex;justify-content:center;padding:24px 16px;min-height:100vh}
+.win{width:1280px;max-width:100%;height:800px;border-radius:18px;background:var(--bg);border:1px solid var(--hair);overflow:hidden;display:grid;grid-template-columns:180px 1fr 360px;position:relative}
+.amb{position:absolute;width:800px;height:500px;left:200px;top:-260px;background:radial-gradient(closest-side,var(--c),transparent);opacity:.16;filter:blur(40px);pointer-events:none}
+.dots{font-family:Doto;font-weight:900}
+nav{border-right:1px solid var(--hair);padding:24px 18px;display:flex;flex-direction:column;gap:4px}
+.brand{font-size:17px;line-height:1;margin-bottom:30px}.brand i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-left:3px;vertical-align:top}
+nav a{font-size:14px;color:var(--t3);padding:8px 0}nav a.on{color:var(--t1)}
+main{padding:26px 28px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.top{display:flex;align-items:center;justify-content:space-between}
+h1{font-size:40px}
+.sw{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--t2)}.tog{width:40px;height:24px;border-radius:12px;background:var(--t1);position:relative}.tog:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--bg)}
+.tabs{display:flex;gap:4px;margin:20px 0 16px;flex-wrap:wrap}
+.tab{font-size:13px;padding:8px 14px;border-radius:999px;color:var(--t2);border:1px solid var(--hair)}
+.tab.on{background:var(--t1);color:#000;border-color:var(--t1);font-weight:600}
+.tab b{font-weight:500;color:var(--t3);margin-left:6px;font-size:11px}.tab.on b{color:#0008}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;overflow:auto;padding-right:4px}
+.tile{border-radius:14px;background:#ffffff06;border:1px solid var(--hair);padding:14px;cursor:pointer}
+.tile.live{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.tile .n{font-family:Doto;font-weight:900;font-size:15px;letter-spacing:.04em;display:flex;justify-content:space-between;align-items:center}
+.tile .n span{font-family:Inter;font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;border:1px solid var(--c);color:var(--c)}
+.tile .d{font-size:12px;color:var(--t3);margin-top:6px}
+.strip{display:flex;gap:3px;margin-top:12px}.strip u{flex:1;height:6px;border-radius:3px}
+aside{border-left:1px solid var(--hair);background:#0d0d0fcc;padding:24px 22px;display:flex;flex-direction:column;gap:18px;overflow:hidden}
+.k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--t3)}
+.live{}.nm{font-family:Doto;font-weight:900;font-size:26px;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--hair);color:var(--t2)}.chip.on{border-color:var(--t1);color:var(--t1)}
+.cols{display:flex;gap:10px}.cols u{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px #fff3}.cols u.on{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--t1)}
+.sl{height:46px;border-radius:12px;background:#ffffff0d;position:relative;overflow:hidden}.sl b{position:absolute;inset:0 40% 0 0;background:linear-gradient(90deg,#ffffff10,#ffffff2e)}
+.sl span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--t2)}.sl em{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;font-family:Doto;font-weight:900;font-size:20px}
+.adv{font-size:13px;color:var(--t2);display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--hair)}
+.btn{font:600 14px Inter;padding:12px;border-radius:12px;border:1px solid var(--hair2);background:transparent;color:var(--t1);width:100%}.btn.pri{background:var(--t1);color:#000}
+</style></head><body>
+<div class="win"><div class="amb"></div>
+<nav><div class="brand dots">CHROMA<br>NEXUS<i></i></div><a>Devices</a><a class="on">Lighting</a><a>Sync</a><a>Settings</a></nav>
+<main>
+ <div class="top"><h1 class="dots">LIGHTING</h1><div class="sw">Lights on<div class="tog"></div></div></div>
+ <div class="tabs">
+  <div class="tab on">FPS / Battle<b>7</b></div><div class="tab">Racing<b>6</b></div><div class="tab">Cyber<b>7</b></div><div class="tab">Ambient<b>7</b></div><div class="tab">Nature<b>7</b></div><div class="tab">Party<b>6</b></div><div class="tab">Reactive<b>4</b></div><div class="tab">My Scenes<b>3</b></div>
+ </div>
+ <div class="grid" id="g"></div>
+</main>
+<aside>
+ <div><div class="k">Live now</div><div class="nm">LOW HP</div><div class="d" style="font-size:12px;color:var(--t3);margin-top:4px">Red heartbeat that quickens as you push the speed.</div></div>
+ <div><div class="k" style="margin-bottom:8px">Animation</div><div class="chips"><span class="chip on">Heartbeat</span><span class="chip">Breathing</span><span class="chip">Strobe</span><span class="chip">Scanner</span><span class="chip">Ripple</span><span class="chip">Solid</span><span class="chip">More…</span></div></div>
+ <div><div class="k" style="margin-bottom:8px">Colors</div><div class="cols"><u class="on" style="background:#ff1a1a"></u><u style="background:#300000"></u><u style="border:1px dashed var(--hair2);background:none"></u></div></div>
+ <div class="sl"><b></b><span>Speed</span><em>60</em></div>
+ <div class="sl"><b style="inset:0 15% 0 0"></b><span>Brightness</span><em>85</em></div>
+ <div class="adv"><span>Advanced · devices, hardware mode, fps</span><span>›</span></div>
+ <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><button class="btn pri">Save as my scene</button></div>
+</aside></div>
+<script>
+const S=[['FLASHBANG','Blinding white burst, slow fade back',['#fff','#fff','#ddd','#888','#333']],['LOW HP','Red heartbeat',['#ff1a1a','#600','#ff1a1a','#300','#ff1a1a'],1],['TEAM RED VS BLUE','Split rig, two team colors',['#ff2a2a','#ff2a2a','#2a5bff','#2a5bff','#2a5bff']],['KILLSTREAK','Gold ripple from center',['#ffb800','#ffd966','#fff','#ffd966','#ffb800']],['NIGHT OPS','Dim tactical green scan',['#0a3','#052','#0f6','#052','#0a3']],['SNIPER SCOPE','Slow red scanner eye',['#200','#f22','#200','#200','#200']],['TACTICAL','Olive and amber static',['#6b7a2a','#c89b2c','#6b7a2a','#c89b2c','#6b7a2a']]];
+document.getElementById('g').innerHTML=S.map(([n,d,c,l])=>`<div class="tile ${l?'live':''}"><div class="n">${n}${l?'<span>Live</span>':''}</div><div class="d">${d}</div><div class="strip">${c.map(x=>`<u style="background:${x};box-shadow:0 0 6px ${x}"></u>`).join('')}</div></div>`).join('');
+</script>
+</body></html>
