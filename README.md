@@ -184,6 +184,6 @@ Third-party software, including the bundled OpenRGB (GPL-2.0) and bundled fonts 
 
 ## License
 
-All rights reserved. Copyright © 2026 Adel Odeh.
+Released under the [MIT License](LICENSE). Copyright © 2026 Adel Odeh (AO).
 
-The source code is published for reference. No license is granted to use, copy, modify, or distribute it without written permission from the author.
+Bundled third-party components keep their own licenses (OpenRGB is GPL-2.0, fonts are OFL); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

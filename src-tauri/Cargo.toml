@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Chroma Nexus - unified RGB lighting control"
 authors = ["Adel Odeh (AO)"]
 edition = "2021"
-license = "Proprietary"
+license = "MIT"
 publish = false
 
 [lib]
