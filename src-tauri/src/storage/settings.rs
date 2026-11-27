@@ -52,6 +52,9 @@ pub fn sanitize(mut s: Settings) -> Settings {
     if s.prefer_backend.is_empty() {
         s.prefer_backend = d.prefer_backend;
     }
+    if s.audio_source.trim().is_empty() {
+        s.audio_source = d.audio_source;
+    }
     if s.openrgb.port == 0 {
         s.openrgb.port = d.openrgb.port;
     }
@@ -85,6 +88,7 @@ mod tests {
         let s = load(d.path());
         assert!(s.autostart);
         assert_eq!(s.openrgb.port, 6742);
+        assert_eq!(s.audio_source, "auto");
     }
 
     #[test]

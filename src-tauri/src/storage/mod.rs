@@ -4,6 +4,7 @@ use std::io::Write;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub mod favorites;
 pub mod paths;
 pub mod prefs;
 pub mod profiles;

@@ -30,6 +30,20 @@ export class SettingsStore {
     }
   }
 
+  /** Saves the audio source through its own command and mirrors it here. */
+  async setAudioSource(value: string): Promise<void> {
+    const deps = this.#deps;
+    const prev = this.value;
+    if (!deps || !prev) return;
+    this.value = { ...prev, audio_source: value };
+    try {
+      await deps.api.setAudioSource(value);
+    } catch (e) {
+      this.value = prev;
+      deps.onError?.(e);
+    }
+  }
+
   updateOpenRgb(patch: Partial<OpenRgbSettings>): Promise<void> {
     if (!this.value) return Promise.resolve();
     return this.update({ openrgb: { ...this.value.openrgb, ...patch } });

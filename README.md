@@ -9,7 +9,7 @@
 - **Automatic discovery.** Finds devices through OpenRGB, Windows Dynamic Lighting, and the native NZXT driver. A device seen by more than one source is listed once.
 - **Broad hardware support.** Controls OpenRGB-supported motherboards, RAM, graphics cards, fans, fan hubs, LED controllers, and peripherals. Windows Dynamic Lighting devices are supported on Windows 11. The NZXT Function Elite MiniTKL keyboard is supported natively, for its keys and its perimeter light.
 - **First-run setup wizard.** Starts the lighting engine, closes conflicting apps (with your choice), sizes fan and strip channels, runs a light test, and helps you pick a starting color.
-- **Lighting page.** Category tabs (FPS / Battle, Racing, Cyber, Ambient, Nature, Party, Reactive, My Scenes) with 48 built-in scenes. Click a scene to apply it at once.
+- **Lighting page.** Category tabs (Favourites, FPS / Battle, Racing, Cyber, Ambient, Nature, Focus, Night, Party, Reactive, My Scenes) with 71 built-in scenes. Click a scene to apply it at once.
 - **28 software effects and 4 audio-reactive scenes.** Effects can run on all devices or on chosen ones. Devices with a matching hardware mode can run the effect themselves, with no CPU cost.
 - **Live editing.** Colors, speed, and brightness apply as you change them. Save any look as a named scene.
 - **Compatibility mode.** For devices that ignore per-LED colors, effects are sent as one solid color per frame so the device still responds.
@@ -68,16 +68,18 @@
 
 ## Built-in scenes
 
-Chroma Nexus includes 48 built-in scenes. Built-in scenes are read-only. To change one, duplicate it from the editor and save the copy under a new name.
+Chroma Nexus includes 71 built-in scenes. Built-in scenes are read-only. To change one, duplicate it from the editor and save the copy under a new name.
 
 | Category | Scenes |
 |---|---|
-| FPS / Battle | Flashbang, Low HP, Team Red vs Blue, Killstreak, Night Ops, Tactical, Sniper Scope |
-| Racing | Tachometer, Nitro, Pit Lane, Checkered Flag, Neon Underglow, Brake Lights |
-| Cyber | Neon Tokyo, Synth Sunset, Toxic, Cyber Lime, Glitch, Hyperspace, Matrix Rain, Synthwave, Hologram |
-| Ambient | Lava Lamp, Ocean Waves, Candle, Sunset Fade, Arctic, Midnight, Stealth |
-| Nature | Lightning Storm, Aurora, Inferno, Rain, Starfield, Forest, Ember, Ocean |
-| Party | Strobe, Fireworks, Police Siren, Rainbow Wave, Disco, Color Bounce, Spectrum |
+| FPS / Battle | Flashbang, Low HP, Team Red vs Blue, Killstreak, Night Ops, Tactical, Sniper Scope, Battle Royale Storm, Horror, Night Vision |
+| Racing | Tachometer, Nitro, Pit Lane, Checkered Flag, Neon Underglow, Brake Lights, Rally Dawn, Drift Night |
+| Cyber | Neon Tokyo, Synth Sunset, Toxic, Cyber Lime, Glitch, Hyperspace, Matrix Rain, Synthwave, Hologram, Space Sim, Mech Pilot |
+| Ambient | Lava Lamp, Ocean Waves, Candle, Sunset Fade, Arctic, Midnight, Stealth, MOBA Blue Side, MOBA Red Side |
+| Nature | Lightning Storm, Aurora, Inferno, Rain, Starfield, Forest, Ember, Ocean, Fantasy RPG, Poison Swamp |
+| Focus | Deep Work, Calm Focus, Bias Light, Reading, Stream Safe, Meeting |
+| Night | Night Shift, Wind Down, Moonlight, Campfire, Red Night |
+| Party | Strobe, Fireworks, Police Siren, Rainbow Wave, Disco, Color Bounce, Spectrum, Lo-fi Chill |
 | Reactive | Beat Pulse, Spectrum Bars, Bass Drop, VU Meter |
 
 **Software effects.** Neon, Neon Pulse, Breathing, Color Cycle, Rainbow Wave, Comet, Fire, Aurora, Gradient, Heartbeat, Strobe, Scanner, Police Siren, Lightning, Rain, Plasma, Lava Lamp, Waves, Twinkle, Meteor, Ripple, Tachometer, Radar, Glitch, Candle, Fireworks, Team Split, and Flashbang.

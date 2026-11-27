@@ -1,7 +1,7 @@
 <script lang="ts">
   import { paramsFromRef } from '../lib/effects';
   import { pickFile, pickSavePath } from '../lib/platform';
-  import { builtinsIn, liveTab, tabCounts, type SceneMeta, type TabKey } from '../lib/scenes';
+  import { builtinKey, builtinsIn, favoriteScenes, liveTab, tabCounts, type SceneMeta, type TabKey } from '../lib/scenes';
   import { effectsStore as fx } from '../lib/stores/effects.svelte';
   import { profilesStore as store } from '../lib/stores/profiles.svelte';
   import { settingsStore } from '../lib/stores/settings.svelte';
@@ -22,7 +22,8 @@
   const active = $derived(fx.active);
   const builtin = $derived(fx.builtin as SceneMeta[]);
   const userNames = $derived(store.list.map((p) => p.name));
-  const counts = $derived(tabCounts(builtin, store.list.length));
+  const favs = $derived(favoriteScenes(fx.favorites, builtin, userNames));
+  const counts = $derived(tabCounts(builtin, store.list.length, favs.builtin.length + favs.user.length));
   const tab = $derived<TabKey>(fx.tab ?? 'fps');
   const tiles = $derived(builtinsIn(builtin, tab));
   const liveBuiltin = $derived(store.active?.startsWith('builtin:') ? store.active.slice(8) : null);
@@ -111,6 +112,23 @@
   }
 </script>
 
+{#snippet builtinTile(b: SceneMeta)}
+  {@const bi = fx.info(b.effect.id)}
+  {@const bp = bi ? paramsFromRef(bi, b.effect.params) : null}
+  <SceneTile
+    name={b.name}
+    description={b.description}
+    live={builtinLive(b.name)}
+    info={bi}
+    colors={bp?.colors}
+    speed={bp?.speed}
+    brightness={bp?.brightness}
+    onapply={() => applyBuiltin(b.name)}
+    starred={fx.isFavorite(builtinKey(b.name))}
+    ontoggleStar={() => fx.toggleFavorite(builtinKey(b.name))}
+  />
+{/snippet}
+
 <svelte:window onclick={() => (menu = null)} />
 
 <main>
@@ -160,6 +178,8 @@
           speed={sp?.speed}
           brightness={sp?.brightness}
           onapply={() => apply(p.name)}
+          starred={fx.isFavorite(p.name)}
+          ontoggleStar={() => fx.toggleFavorite(p.name)}
         >
           {#snippet title()}
             {#if renaming === p.name}
@@ -209,12 +229,36 @@
         <div class="empty sub">No scenes yet. Shape a look on the right and press Save as my scene.</div>
       {/each}
     </div>
+  {:else if tab === 'favorites'}
+    <div class="grid" aria-label="Favourite scenes">
+      {#each favs.builtin as b (b.name)}
+        {@render builtinTile(b)}
+      {/each}
+      {#each favs.user as name (name)}
+        {@const se = fx.sceneEffects[name]}
+        {@const si = se ? fx.info(se.id) : undefined}
+        {@const sp = se && si ? paramsFromRef(si, se.params) : null}
+        <SceneTile
+          {name}
+          description={se ? `${fx.name(se.id)} effect` : 'My scene'}
+          live={store.active === name}
+          info={si}
+          colors={sp?.colors}
+          speed={sp?.speed}
+          brightness={sp?.brightness}
+          onapply={() => apply(name)}
+          starred={true}
+          ontoggleStar={() => fx.toggleFavorite(name)}
+        />
+      {/each}
+      {#if favs.builtin.length + favs.user.length === 0}
+        <div class="empty sub">Star a scene to pin it here.</div>
+      {/if}
+    </div>
   {:else}
     <div class="grid" aria-label="Scenes">
       {#each tiles as b (b.name)}
-        {@const bi = fx.info(b.effect.id)}
-        {@const bp = bi ? paramsFromRef(bi, b.effect.params) : null}
-        <SceneTile name={b.name} description={b.description} live={builtinLive(b.name)} info={bi} colors={bp?.colors} speed={bp?.speed} brightness={bp?.brightness} onapply={() => applyBuiltin(b.name)} />
+        {@render builtinTile(b)}
       {:else}
         <div class="empty sub">Nothing in this category yet.</div>
       {/each}

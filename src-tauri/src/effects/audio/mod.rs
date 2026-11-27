@@ -12,6 +12,7 @@ pub mod analysis;
 pub mod capture;
 pub mod reactive;
 mod scenes;
+pub mod source;
 
 use std::sync::atomic::{AtomicU32, AtomicU8, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -46,6 +47,16 @@ impl Status {
             2 => Self::Active,
             3 => Self::NoDevice,
             _ => Self::Off,
+        }
+    }
+
+    /// Stable word for the UI.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Starting => "starting",
+            Self::Active => "active",
+            Self::NoDevice => "no_device",
         }
     }
 

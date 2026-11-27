@@ -67,9 +67,13 @@ auto_update: boolean,
 /**
  * Unix seconds of the last update check; 0 when never checked.
  */
-last_update_check: number, };
+last_update_check: number, 
+/**
+ * Sound output the Reactive scenes listen to: `auto`, `default` or an endpoint id.
+ */
+audio_source: string, };
 
-export type SceneCategory = "fps" | "racing" | "cyber" | "ambient" | "nature" | "party" | "reactive";
+export type SceneCategory = "fps" | "racing" | "cyber" | "ambient" | "nature" | "focus" | "night" | "party" | "reactive";
 
 export type EffectMeta = { id: string, name: string, description: string, category: SceneCategory | null, };
 

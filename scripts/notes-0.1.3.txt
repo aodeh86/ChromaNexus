@@ -1,0 +1,4 @@
+- 23 new built-in scenes, picked by use: new Focus and Night tabs (work, reading, movies with bias light, streaming, late nights with no blue light), plus Battle Royale, Horror, Night Vision, Space Sim, MOBA, Fantasy RPG, Drift and more.
+- Favourites: star any scene to pin it in the new Favourites tab.
+- Audio source picker in Settings: reactive scenes can listen to any output. Auto uses SteelSeries Sonar Gaming when present, so game sound now drives the lights. Live level meter included.
+- Fix: fans and devices that stayed dim because a low brightness was stored on the device now light at full brightness.

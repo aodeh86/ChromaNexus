@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onDestroy, onMount } from 'svelte';
+  import type { AudioOutputs } from '../lib/audio.gen';
   import { api } from '../lib/backend-ref';
   import { backendLabel } from '../lib/leds';
   import { openExternal, pickFile, pickSavePath, revealInFolder } from '../lib/platform';
@@ -88,6 +90,44 @@
 
   let exporting = $state(false);
 
+  let audio = $state<AudioOutputs>({ outputs: [], resolved_id: null });
+  let level = $state(0);
+  let meterTimer: ReturnType<typeof setInterval> | undefined;
+  const audioChoice = $derived.by(() => {
+    const v = s?.audio_source ?? 'auto';
+    return v === 'auto' || v === 'default' || audio.outputs.some((o) => o.id === v) ? v : 'auto';
+  });
+  const audioNow = $derived(audio.outputs.find((o) => o.id === audio.resolved_id)?.name ?? null);
+
+  async function loadOutputs(): Promise<void> {
+    try {
+      audio = await api().listAudioOutputs();
+    } catch {
+      /* the picker keeps its last list */
+    }
+  }
+
+  async function pickAudio(value: string): Promise<void> {
+    await store.setAudioSource(value);
+    await loadOutputs();
+  }
+
+  onMount(() => {
+    void loadOutputs();
+    void api().audioMeter(true).catch(() => {});
+    meterTimer = setInterval(() => {
+      api()
+        .audioLevels()
+        .then((l) => (level = l.status === 'active' ? Math.min(1, Math.max(0, l.level)) : 0))
+        .catch(() => (level = 0));
+    }, 100);
+  });
+
+  onDestroy(() => {
+    clearInterval(meterTimer);
+    void api().audioMeter(false).catch(() => {});
+  });
+
   async function exportDebug(): Promise<void> {
     const p = await pickSavePath({
       title: 'Export debug log',
@@ -168,6 +208,31 @@
             <div class="sub">Release the window from memory a minute after hiding to the tray. Lighting keeps running.</div>
           </div>
           <Toggle label="Memory saver" checked={s.destroy_webview_when_hidden} onchange={(v) => store.update({ destroy_webview_when_hidden: v })} />
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="k">Audio source</h2>
+      <div class="card group">
+        <div class="item col">
+          <div class="row">
+            <div>
+              <div class="t">Audio source</div>
+              <div class="sub">Reactive scenes listen to this output. Pick where your game sound plays.</div>
+            </div>
+            <select class="field sel" aria-label="Audio source" value={audioChoice} onfocus={loadOutputs} onchange={(e) => pickAudio(e.currentTarget.value)}>
+              <option value="auto">Auto (Sonar Gaming if present)</option>
+              <option value="default">Windows default</option>
+              {#each audio.outputs as o (o.id)}
+                <option value={o.id}>{o.name}</option>
+              {/each}
+            </select>
+          </div>
+          <div class="meter" role="meter" aria-label="Audio level" aria-valuemin="0" aria-valuemax="1" aria-valuenow={level}>
+            <div class="fill" style:width="{level * 100}%"></div>
+          </div>
+          {#if audioNow}<div class="sub">Listening to {audioNow}</div>{/if}
         </div>
       </div>
     </section>
@@ -478,5 +543,20 @@
   }
   .about {
     margin-top: 6px;
+  }
+  .sel {
+    width: 300px;
+    max-width: 100%;
+  }
+  .meter {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--fill-2);
+    overflow: hidden;
+  }
+  .meter .fill {
+    height: 100%;
+    background: var(--t1);
+    transition: width 0.1s linear;
   }
 </style>

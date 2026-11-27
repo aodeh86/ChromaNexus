@@ -14,6 +14,8 @@ export class EffectsStore {
   /** Effect of every saved scene that has one, by scene name. */
   sceneEffects = $state<Record<string, EffectRef>>({});
   busy = $state(false);
+  /** Starred scene keys (`builtin:<name>` or a saved scene name). */
+  favorites = $state<string[]>([]);
   /** Lighting page category tab; null until first resolved. */
   tab = $state<TabKey | null>(null);
   /** The last look that ran, so the On switch can bring it back. */
@@ -45,7 +47,8 @@ export class EffectsStore {
       if (e) this.lastLook = e;
     });
     try {
-      const [catalog, builtin, active] = await Promise.all([deps.api.effectCatalog(), deps.api.listBuiltinScenes(), deps.api.getEffect()]);
+      const [catalog, builtin, active, favorites] = await Promise.all([deps.api.effectCatalog(), deps.api.listBuiltinScenes(), deps.api.getEffect(), deps.api.getFavorites()]);
+      this.favorites = favorites;
       if (catalog.length > 0) this.catalog = catalog;
       this.builtin = builtin;
       this.active = active;
@@ -66,6 +69,25 @@ export class EffectsStore {
   setTab(t: TabKey): void {
     this.tab = t;
     saveTab(t);
+  }
+
+  isFavorite(key: string): boolean {
+    return this.favorites.includes(key);
+  }
+
+  /** Star or unstar a scene. The star flips at once and is put back if saving fails. */
+  async toggleFavorite(key: string): Promise<void> {
+    const d = this.#deps;
+    if (!d) return;
+    const on = !this.isFavorite(key);
+    const before = this.favorites;
+    this.favorites = on ? [...before, key] : before.filter((k) => k !== key);
+    try {
+      this.favorites = await d.api.setFavorite(key, on);
+    } catch (e) {
+      this.favorites = before;
+      d.onError?.(e);
+    }
   }
 
   async refreshSceneEffects(): Promise<void> {

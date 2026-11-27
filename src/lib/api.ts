@@ -28,9 +28,12 @@ import type { CloseReport, ClosePreview, Conflict, ConflictSettings } from './co
 import type { BuiltinScene, EffectInfo, EffectParams } from './effects.gen';
 import type { EffectRef } from './types.gen';
 
+import type { AudioLevel, AudioOutputs } from './audio.gen';
+
 import type { AutoSizeReport, EngineProbe, PawnioStatus, SetupState } from './setup.gen';
 
 export type { BuiltinScene, EffectInfo, EffectParams, EffectRef };
+export type { AudioLevel, AudioOutputs };
 export type { ApiError, AutoSizeReport, CloseReport, ClosePreview, Conflict, ConflictSettings, EngineProbe, PawnioStatus, SetupState };
 
 export type StateMap = Record<DeviceId, DeviceState>;
@@ -85,6 +88,14 @@ export interface Api {
   closeConflictingApp(appId: string, includeServices: boolean): Promise<CloseReport>;
   /** Stop the app's services with administrator rights (shows the UAC prompt). */
   closeConflictingAppElevated(appId: string): Promise<CloseReport>;
+  /** Sound outputs for the audio source picker, and the one the current choice resolves to. */
+  listAudioOutputs(): Promise<AudioOutputs>;
+  getAudioSource(): Promise<string>;
+  /** `auto`, `default` or an endpoint id. Saved and applied to a running capture. */
+  setAudioSource(value: string): Promise<void>;
+  /** Hold or release the audio feed for the level meter. */
+  audioMeter(on: boolean): Promise<void>;
+  audioLevels(): Promise<AudioLevel>;
   /** Software effects. */
   effectCatalog(): Promise<EffectInfo[]>;
   /** Start or replace the effect; resolves with the number of devices it drives. */
@@ -92,6 +103,10 @@ export interface Api {
   stopEffect(): Promise<void>;
   getEffect(): Promise<EffectRef | null>;
   listBuiltinScenes(): Promise<BuiltinScene[]>;
+  /** Starred scene keys: `builtin:<name>` or a saved scene name. */
+  getFavorites(): Promise<string[]>;
+  /** Star or unstar a scene; resolves with the new list. */
+  setFavorite(key: string, on: boolean): Promise<string[]>;
   applyBuiltinScene(name: string): Promise<ApplyReport>;
   /** Copy a built-in scene into the user's scenes. */
   duplicateBuiltinScene(name: string, newName?: string | null, params?: EffectParams | null): Promise<ProfileMeta>;
@@ -199,11 +214,18 @@ export const api: Api = {
   previewCloseConflictingApp: (appId) => invoke('preview_close_conflicting_app', { appId }),
   closeConflictingApp: (appId, includeServices) => invoke('close_conflicting_app', { appId, includeServices }),
   closeConflictingAppElevated: (appId) => invoke('close_conflicting_app_elevated', { appId }),
+  listAudioOutputs: () => invoke('list_audio_outputs'),
+  getAudioSource: () => invoke('get_audio_source'),
+  setAudioSource: (value) => invoke('set_audio_source', { value }),
+  audioMeter: (on) => invoke('audio_meter', { on }),
+  audioLevels: () => invoke('audio_levels'),
   effectCatalog: () => invoke('effect_catalog'),
   startEffect: (id, params) => invoke('start_effect', { id, params }),
   stopEffect: () => invoke('stop_effect'),
   getEffect: () => invoke('get_effect'),
   listBuiltinScenes: () => invoke('list_builtin_scenes'),
+  getFavorites: () => invoke('get_favorites'),
+  setFavorite: (key, on) => invoke('set_favorite', { key, on }),
   applyBuiltinScene: (name) => invoke('apply_builtin_scene', { name }),
   duplicateBuiltinScene: (name, newName = null, params = null) => invoke('duplicate_builtin_scene', { name, newName, params }),
   updateEffectParams: (params) => invoke('update_effect_params', { params }),

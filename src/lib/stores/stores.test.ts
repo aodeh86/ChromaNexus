@@ -425,6 +425,19 @@ describe('Lighting flows', () => {
     expect((s.active!.params as { speed: number }).speed).toBe(70);
   });
 
+  it('stars and unstars scenes', async () => {
+    const { EffectsStore } = await import('./effects.svelte');
+    const d = deps();
+    const s = new EffectsStore();
+    await s.init(d);
+    expect(s.favorites).toEqual([]);
+    await s.toggleFavorite('builtin:Candle');
+    expect(s.isFavorite('builtin:Candle')).toBe(true);
+    expect(await d.api.getFavorites()).toEqual(['builtin:Candle']);
+    await s.toggleFavorite('builtin:Candle');
+    expect(s.favorites).toEqual([]);
+  });
+
   it('maps running effects to type chips', async () => {
     const { lookKey } = await import('../effects');
     const a = { r: 1, g: 2, b: 3 };

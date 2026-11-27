@@ -64,7 +64,7 @@ The Lighting page holds your scenes and the live editor. A scene is a saved look
 
 The page has three parts:
 
-- **Category tabs** across the top: FPS / Battle, Racing, Cyber, Ambient, Nature, Party, Reactive, and My Scenes. Each tab shows how many scenes it holds. The page reopens on the tab you used last.
+- **Category tabs** across the top: Favourites, FPS / Battle, Racing, Cyber, Ambient, Nature, Focus, Night, Party, Reactive, and My Scenes. Each tab shows how many scenes it holds. The page reopens on the tab you used last.
 - **Scene grid** below the tabs. It lists the scenes of the selected tab. Click a tile to apply the scene at once. The tile that is running shows **Live**.
 - **Live editor** pinned on the right. It shows the look that is running, and lets you change it.
 
@@ -72,19 +72,25 @@ At the top right of the page, the **Lights on / off** switch turns the lighting 
 
 ### Built-in scenes
 
-Chroma Nexus includes 48 built-in scenes, sorted into the category tabs. They are read-only. To change one, adjust it in the editor, then choose **Save as my scene** to keep your copy under a new name.
+Chroma Nexus includes 71 built-in scenes, sorted into the category tabs. They are read-only. To change one, adjust it in the editor, then choose **Save as my scene** to keep your copy under a new name.
 
 | Category | Scenes |
 |---|---|
-| FPS / Battle | Flashbang, Low HP, Team Red vs Blue, Killstreak, Night Ops, Tactical, Sniper Scope |
-| Racing | Tachometer, Nitro, Pit Lane, Checkered Flag, Neon Underglow, Brake Lights |
-| Cyber | Neon Tokyo, Synth Sunset, Toxic, Cyber Lime, Glitch, Hyperspace, Matrix Rain, Synthwave, Hologram |
-| Ambient | Lava Lamp, Ocean Waves, Candle, Sunset Fade, Arctic, Midnight, Stealth |
-| Nature | Lightning Storm, Aurora, Inferno, Rain, Starfield, Forest, Ember, Ocean |
-| Party | Strobe, Fireworks, Police Siren, Rainbow Wave, Disco, Color Bounce, Spectrum |
+| FPS / Battle | Flashbang, Low HP, Team Red vs Blue, Killstreak, Night Ops, Tactical, Sniper Scope, Battle Royale Storm, Horror, Night Vision |
+| Racing | Tachometer, Nitro, Pit Lane, Checkered Flag, Neon Underglow, Brake Lights, Rally Dawn, Drift Night |
+| Cyber | Neon Tokyo, Synth Sunset, Toxic, Cyber Lime, Glitch, Hyperspace, Matrix Rain, Synthwave, Hologram, Space Sim, Mech Pilot |
+| Ambient | Lava Lamp, Ocean Waves, Candle, Sunset Fade, Arctic, Midnight, Stealth, MOBA Blue Side, MOBA Red Side |
+| Nature | Lightning Storm, Aurora, Inferno, Rain, Starfield, Forest, Ember, Ocean, Fantasy RPG, Poison Swamp |
+| Focus | Deep Work, Calm Focus, Bias Light, Reading, Stream Safe, Meeting |
+| Night | Night Shift, Wind Down, Moonlight, Campfire, Red Night |
+| Party | Strobe, Fireworks, Police Siren, Rainbow Wave, Disco, Color Bounce, Spectrum, Lo-fi Chill |
 | Reactive | Beat Pulse, Spectrum Bars, Bass Drop, VU Meter |
 
 Each tile shows a short description of its look. The Reactive scenes follow the sound your PC plays. See **Reactive scenes** below.
+
+### Favourites
+
+Hover a tile and choose the star to add the scene to the **Favourites** tab, the first tab. This works for built-in scenes and for your own. The star stays visible on a starred tile. Choose it again to remove the scene. Until you star one, the tab shows a hint. Favourites are stored in `favorites.json` in the app config folder. If you rename or delete one of your scenes, its star no longer shows.
 
 ### My Scenes
 
@@ -130,7 +136,17 @@ The **All off** tray command also turns every device off and ends the running ef
 
 ### Reactive scenes
 
-The four Reactive scenes (Beat Pulse, Spectrum Bars, Bass Drop, and VU Meter) follow the sound your PC plays. Chroma Nexus listens to the default sound output only while a Reactive scene is on. It turns the sound into a few numbers, such as level and beats, and discards the audio at once. Nothing is recorded, stored, or sent anywhere. Listening stops when the scene is turned off or replaced by a look that is not reactive.
+The four Reactive scenes (Beat Pulse, Spectrum Bars, Bass Drop, and VU Meter) follow the sound your PC plays. Chroma Nexus listens to the sound output chosen under **Settings > Audio source** (see below) only while a Reactive scene is on. It turns the sound into a few numbers, such as level and beats, and discards the audio at once. Nothing is recorded, stored, or sent anywhere. Listening stops when the scene is turned off or replaced by a look that is not reactive.
+
+#### Audio source
+
+Reactive scenes listen to one sound output. Choose it in **Settings > Audio source**:
+
+- **Auto (Sonar Gaming if present)** is the default. It uses the "SteelSeries Sonar - Gaming" output when it exists, and the Windows default output when it does not.
+- **Windows default** always follows the output set in Windows.
+- Any other entry is a specific sound output. If it is unplugged or disabled, Chroma Nexus falls back to the Auto rule.
+
+If you use SteelSeries Sonar, games play into the Sonar Gaming output, not the Windows default, so Auto picks it for you. A thin bar under the list shows the live level while the Settings page is open, so you can confirm the right output is being heard. Changing the choice takes effect within a moment, even while a Reactive scene is running.
 
 ### Effects
 

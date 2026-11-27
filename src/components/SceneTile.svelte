@@ -13,12 +13,15 @@
     speed?: number;
     brightness?: number;
     onapply: () => void;
+    /** Present when the scene can be starred. */
+    starred?: boolean;
+    ontoggleStar?: () => void;
     /** Extra badges and the actions menu (user scenes). */
     extra?: Snippet;
     /** Replaces the name button (rename field). */
     title?: Snippet;
   }
-  let { name, description, live, info, colors = [], speed = 50, brightness = 100, onapply, extra, title }: Props = $props();
+  let { name, description, live, info, colors = [], speed = 50, brightness = 100, onapply, starred, ontoggleStar, extra, title }: Props = $props();
 </script>
 
 <div class="tile" class:live>
@@ -30,6 +33,24 @@
     {/if}
     {#if live}<span class="tag">Live</span>{/if}
     {#if extra}{@render extra()}{/if}
+    {#if ontoggleStar}
+      <button
+        type="button"
+        class="star"
+        class:on={starred}
+        aria-pressed={starred ?? false}
+        aria-label={starred ? `Remove ${name} from favourites` : `Add ${name} to favourites`}
+        title={starred ? 'Remove from favourites' : 'Add to favourites'}
+        onclick={(e) => {
+          e.stopPropagation();
+          ontoggleStar();
+        }}
+      >
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+          <path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z" fill={starred ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+        </svg>
+      </button>
+    {/if}
   </div>
   <button type="button" class="body" tabindex="-1" aria-hidden="true" onclick={onapply}>
     <span class="d" title={description}>{description}</span>
@@ -78,6 +99,29 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .star {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    color: var(--t3);
+    opacity: 0;
+    transition:
+      opacity 0.15s,
+      color 0.15s;
+  }
+  .tile:hover .star,
+  .star:focus-visible,
+  .star.on {
+    opacity: 1;
+  }
+  .star:hover {
+    color: var(--t1);
+  }
+  .star.on {
+    color: var(--t1);
   }
   .tag {
     font-size: 10px;

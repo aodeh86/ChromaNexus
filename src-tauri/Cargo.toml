@@ -1,6 +1,6 @@
 [package]
 name = "chroma-nexus"
-version = "0.1.2"
+version = "0.1.3"
 description = "Chroma Nexus - unified RGB lighting control"
 authors = ["Adel Odeh (AO)"]
 edition = "2021"
@@ -57,6 +57,9 @@ windows = { version = "0.62", features = [
     "Win32_System_Threading",
     "Win32_System_Registry",
     "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_Devices_FunctionDiscovery",
+    "Win32_System_Com_StructuredStorage",
     "Win32_UI_WindowsAndMessaging",
 ] }
 

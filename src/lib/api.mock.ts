@@ -252,6 +252,7 @@ export function createMock(options: MockOptions = {}): { api: Api; events: Event
   const profiles = new Map<string, Profile>();
   const compat = new Set<string>();
   let activeEffect: EffectRef | null = null;
+  let favorites: string[] = [];
   const setEffect = (e: EffectRef | null) => {
     activeEffect = e ? structuredClone(e) : null;
     em.emit<EffectRef | null>('effect://changed', activeEffect ? structuredClone(activeEffect) : null);
@@ -284,7 +285,8 @@ export function createMock(options: MockOptions = {}): { api: Api; events: Event
     destroy_webview_when_hidden: true,
     skin_color: VIOLET,
     auto_update: true,
-    last_update_check: 0
+    last_update_check: 0,
+    audio_source: 'auto'
   };
 
   const emitState = (id: DeviceId) =>
@@ -525,6 +527,19 @@ export function createMock(options: MockOptions = {}): { api: Api; events: Event
       }
       onProgress({ done: total, total });
     },
+    listAudioOutputs: async () => ({
+      outputs: [
+        { id: 'spk', name: 'Speakers (Realtek Audio)', is_default: true },
+        { id: 'sonar-gaming', name: 'SteelSeries Sonar - Gaming (SteelSeries Sonar Virtual Audio Device)', is_default: false }
+      ],
+      resolved_id: settings.audio_source === 'default' ? 'spk' : settings.audio_source === 'auto' ? 'sonar-gaming' : settings.audio_source
+    }),
+    getAudioSource: async () => settings.audio_source,
+    setAudioSource: async (value) => {
+      settings = { ...settings, audio_source: value };
+    },
+    audioMeter: async () => {},
+    audioLevels: async () => ({ level: 0.35 + 0.3 * Math.sin(Date.now() / 400), status: 'active' }),
     effectCatalog: async () => structuredClone(EFFECT_CATALOG),
     startEffect: async (id, params) => {
       if (!EFFECT_CATALOG.some((e) => e.id === id)) throw { code: 'not_found', message: `unknown effect '${id}'` };
@@ -534,6 +549,12 @@ export function createMock(options: MockOptions = {}): { api: Api; events: Event
     stopEffect: async () => setEffect(null),
     getEffect: async () => (activeEffect ? structuredClone(activeEffect) : null),
     listBuiltinScenes: async () => structuredClone(mockBuiltinScenes()),
+    getFavorites: async () => [...favorites],
+    setFavorite: async (key, on) => {
+      favorites = favorites.filter((k) => k !== key);
+      if (on && key.trim()) favorites.push(key.trim());
+      return [...favorites];
+    },
     applyBuiltinScene: async (name): Promise<ApplyReport> => {
       const s = mockBuiltinScenes().find((x) => x.name === name);
       if (!s) throw { code: 'not_found', message: `Built-in scene "${name}" not found` };

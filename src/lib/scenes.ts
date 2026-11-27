@@ -2,15 +2,18 @@
 import type { BuiltinScene, EffectInfo } from './effects.gen';
 import type { LookType } from './effects';
 
-export type SceneCategory = 'fps' | 'racing' | 'cyber' | 'ambient' | 'nature' | 'party' | 'reactive';
-export type TabKey = SceneCategory | 'mine';
+export type SceneCategory = 'fps' | 'racing' | 'cyber' | 'ambient' | 'nature' | 'focus' | 'night' | 'party' | 'reactive';
+export type TabKey = SceneCategory | 'mine' | 'favorites';
 
 export const TABS: { key: TabKey; label: string }[] = [
+  { key: 'favorites', label: 'Favourites' },
   { key: 'fps', label: 'FPS / Battle' },
   { key: 'racing', label: 'Racing' },
   { key: 'cyber', label: 'Cyber' },
   { key: 'ambient', label: 'Ambient' },
   { key: 'nature', label: 'Nature' },
+  { key: 'focus', label: 'Focus' },
+  { key: 'night', label: 'Night' },
   { key: 'party', label: 'Party' },
   { key: 'reactive', label: 'Reactive' },
   { key: 'mine', label: 'My Scenes' }
@@ -21,7 +24,7 @@ export const REACTIVE_NOTE = "Listens to your PC's sound output only while a Rea
 /** Scene metadata as it may arrive from the backend (older builds have no category). */
 export type SceneMeta = BuiltinScene;
 
-const CATS = new Set<string>(TABS.map((t) => t.key).filter((k) => k !== 'mine'));
+const CATS = new Set<string>(TABS.map((t) => t.key).filter((k) => k !== 'mine' && k !== 'favorites'));
 
 /** Category of a built-in scene; scenes without one fall under Ambient. */
 export function sceneCategory(s: SceneMeta): SceneCategory {
@@ -29,13 +32,14 @@ export function sceneCategory(s: SceneMeta): SceneCategory {
 }
 
 export function builtinsIn(builtin: SceneMeta[], tab: TabKey): SceneMeta[] {
-  return tab === 'mine' ? [] : builtin.filter((s) => sceneCategory(s) === tab);
+  return tab === 'mine' || tab === 'favorites' ? [] : builtin.filter((s) => sceneCategory(s) === tab);
 }
 
-export function tabCounts(builtin: SceneMeta[], userCount: number): Record<TabKey, number> {
+export function tabCounts(builtin: SceneMeta[], userCount: number, favoriteCount = 0): Record<TabKey, number> {
   const out = Object.fromEntries(TABS.map((t) => [t.key, 0])) as Record<TabKey, number>;
   for (const s of builtin) out[sceneCategory(s)]++;
   out.mine = userCount;
+  out.favorites = favoriteCount;
   return out;
 }
 
@@ -54,7 +58,16 @@ const isTab = (v: unknown): v is TabKey => typeof v === 'string' && TABS.some((t
 /** Remembered tab if valid, else the live scene's tab, else the first one. */
 export function resolveTab(stored: string | null, live: TabKey | null): TabKey {
   if (isTab(stored)) return stored;
-  return live ?? TABS[0].key;
+  return live ?? 'fps';
+}
+
+/** Stable favourite key of a built-in scene. */
+export const builtinKey = (name: string): string => `builtin:${name}`;
+
+/** Starred scenes that still exist: built-ins in catalog order, then saved scenes in list order. */
+export function favoriteScenes(favorites: string[], builtin: SceneMeta[], userNames: string[]): { builtin: SceneMeta[]; user: string[] } {
+  const set = new Set(favorites);
+  return { builtin: builtin.filter((b) => set.has(builtinKey(b.name))), user: userNames.filter((n) => set.has(n)) };
 }
 
 const TAB_KEY = 'chroma.lighting.tab';
@@ -118,7 +131,7 @@ export function lookCategory(t: LookType, catalog: EffectInfo[]): string {
 
 /** Every look grouped by category, in tab order; empty groups are dropped. */
 export function groupLooks(types: LookType[], catalog: EffectInfo[]): { key: string; label: string; looks: LookType[] }[] {
-  const order = [...TABS.map((t) => t.key as string).filter((k) => k !== 'mine'), 'other'];
+  const order = [...TABS.map((t) => t.key as string).filter((k) => k !== 'mine' && k !== 'favorites'), 'other'];
   return order
     .map((key) => ({ key, label: GROUP_LABEL[key] ?? key, looks: types.filter((t) => lookCategory(t, catalog) === key) }))
     .filter((g) => g.looks.length > 0);

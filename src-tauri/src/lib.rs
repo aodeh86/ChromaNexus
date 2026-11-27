@@ -167,6 +167,11 @@ pub fn run() {
             commands::close_conflicting_app,
             commands::close_conflicting_app_elevated,
             commands::effect_catalog,
+            commands::list_audio_outputs,
+            commands::get_audio_source,
+            commands::set_audio_source,
+            commands::audio_meter,
+            commands::audio_levels,
             commands::start_effect,
             commands::update_effect_params,
             commands::list_compat_devices,
@@ -174,6 +179,8 @@ pub fn run() {
             commands::stop_effect,
             commands::get_effect,
             commands::list_builtin_scenes,
+            commands::get_favorites,
+            commands::set_favorite,
             commands::apply_builtin_scene,
             commands::duplicate_builtin_scene,
             commands::list_scene_effects,
@@ -220,6 +227,7 @@ pub fn run() {
             backends::openrgb::launcher::set_bundled_config(orgb_cfg);
             app.manage(setup::SetupCtl::new(dir.clone()));
             let settings = storage::settings::load(&dir);
+            effects::audio::source::set_selection(&settings.audio_source);
             let backends = backends::create_backends(&settings, mock);
             let emitter = Arc::new(TauriEmitter {
                 app: handle.clone(),

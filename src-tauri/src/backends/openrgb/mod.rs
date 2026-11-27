@@ -125,7 +125,7 @@ impl OpenRgbBackend {
                 // Direct is a real transition.
                 if already {
                     if let Some(b) = bounce_mode(&info.modes, mode) {
-                        let mut m = info.modes[b].clone();
+                        let mut m = full_brightness(info.modes[b].clone());
                         if m.flags & proto::flag::HAS_MODE_SPECIFIC_COLOR != 0 {
                             let n = (m.colors_min.max(1) as usize).min(m.colors_max as usize);
                             // Use the target color so a device that ignores the follow-up
@@ -138,13 +138,13 @@ impl OpenRgbBackend {
                 bytes.extend(proto::update_mode_packet(
                     info.index,
                     mode as u32,
-                    &info.modes[mode],
+                    &full_brightness(info.modes[mode].clone()),
                     proto_v,
                 ));
             }
         } else {
             // Static fallback: the color lives in the mode itself.
-            let mut m = info.modes[mode].clone();
+            let mut m = full_brightness(info.modes[mode].clone());
             if let Some(c) = static_color {
                 m.colors = vec![c];
             }
@@ -159,13 +159,23 @@ fn static_mode_with(modes: &[proto::RawMode], c: Color) -> Option<(usize, proto:
     let idx = modes
         .iter()
         .position(|m| m.name.eq_ignore_ascii_case("static"))?;
-    let mut m = modes[idx].clone();
+    let mut m = full_brightness(modes[idx].clone());
     if m.flags & proto::flag::HAS_MODE_SPECIFIC_COLOR == 0 || m.colors_max == 0 {
         return None;
     }
     let n = (m.colors_min.max(1) as usize).min(m.colors_max as usize);
     m.colors = vec![c; n];
     Some((idx, m))
+}
+
+/// Raises a mode's hardware brightness to its maximum. The app scales brightness in software,
+/// so a low value stored on the device (left by a vendor app or a previous session) would
+/// otherwise dim every color the app writes.
+fn full_brightness(mut m: proto::RawMode) -> proto::RawMode {
+    if m.flags & proto::flag::HAS_BRIGHTNESS != 0 {
+        m.brightness = m.brightness_min.max(m.brightness_max);
+    }
+    m
 }
 
 /// Mode used to force a real mode transition: "Static" (set to the target color), else "Off".
@@ -954,6 +964,21 @@ mod prepare_tests {
         let (i, m) = static_mode_with(&ms, red).unwrap();
         assert_eq!((i, m.colors), (1, vec![red]));
         assert!(static_mode_with(&ms[..1], red).is_none());
+    }
+
+    #[test]
+    fn mode_writes_use_full_hardware_brightness() {
+        let mut s = rm(
+            "Static",
+            proto::flag::HAS_MODE_SPECIFIC_COLOR | proto::flag::HAS_BRIGHTNESS,
+        );
+        s.colors_min = 1;
+        s.colors_max = 1;
+        s.brightness_min = 0;
+        s.brightness_max = 4;
+        s.brightness = 1;
+        let (_, m) = static_mode_with(&[s], Color { r: 0, g: 255, b: 0 }).unwrap();
+        assert_eq!(m.brightness, 4);
     }
 
     #[test]

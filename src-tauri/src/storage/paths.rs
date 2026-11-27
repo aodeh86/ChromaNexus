@@ -14,6 +14,10 @@ pub fn device_prefs_path(dir: &Path) -> PathBuf {
     dir.join("device_prefs.json")
 }
 
+pub fn favorites_path(dir: &Path) -> PathBuf {
+    dir.join("favorites.json")
+}
+
 pub fn profiles_dir(dir: &Path) -> PathBuf {
     dir.join("profiles")
 }

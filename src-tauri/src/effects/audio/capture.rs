@@ -1,4 +1,4 @@
-//! Audio capture: WASAPI loopback of the default output device, on its own thread.
+//! Audio capture: WASAPI loopback of the chosen output device (see [`super::source`]), on its own thread.
 //!
 //! The thread exists only while the [`super::Hub`] has a lease. It reads what the PC is playing,
 //! turns it into numbers with [`super::analysis`] and throws the samples away.
@@ -173,25 +173,30 @@ pub(crate) mod wasapi {
     use std::ptr;
     use std::time::{Duration, Instant};
 
+    use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::Media::Audio::{
-        eConsole, eRender, IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator,
+        eConsole, eRender, IAudioCaptureClient, IAudioClient, IMMDevice, IMMDeviceEnumerator,
         MMDeviceEnumerator, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
-        AUDCLNT_STREAMFLAGS_LOOPBACK, WAVEFORMATEX, WAVEFORMATEXTENSIBLE,
+        AUDCLNT_STREAMFLAGS_LOOPBACK, DEVICE_STATE_ACTIVE, WAVEFORMATEX, WAVEFORMATEXTENSIBLE,
+    };
+    use windows::Win32::System::Com::StructuredStorage::{
+        PropVariantClear, PropVariantToStringAlloc,
     };
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL,
-        COINIT_MULTITHREADED,
+        COINIT_MULTITHREADED, STGM_READ,
     };
     use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 
+    use super::super::source::{self, Endpoint};
     use super::CaptureSource;
 
     const AUDCLNT_BUFFERFLAGS_SILENT: u32 = 0x2;
     const TAG_PCM: u16 = 1;
     const TAG_FLOAT: u16 = 3;
     const TAG_EXTENSIBLE: u16 = 0xFFFE;
-    /// How often to check that the default output device is still the one we listen to.
+    /// How often to check that the output we listen to is still the one the choice resolves to.
     const DEVICE_CHECK: Duration = Duration::from_secs(2);
 
     #[derive(Clone, Copy)]
@@ -209,9 +214,11 @@ pub(crate) mod wasapi {
         sample: Sample,
         device_id: String,
         checked: Instant,
+        /// Selection change count this device was resolved at.
+        seen_changes: u32,
     }
 
-    /// Loopback capture of the default render endpoint, shared mode, event driven.
+    /// Loopback capture of the chosen render endpoint (see [`source`]), shared mode, event driven.
     pub struct WasapiSource {
         com: bool,
         open: Option<Open>,
@@ -234,16 +241,21 @@ pub(crate) mod wasapi {
             }
         }
 
-        fn default_id(en: &IMMDeviceEnumerator) -> Result<String, String> {
+        /// The endpoint the current selection resolves to, with its id.
+        fn resolve_device(en: &IMMDeviceEnumerator) -> Result<(IMMDevice, String), String> {
+            let want = Self::resolved_id(en)?;
             unsafe {
                 let dev = en
-                    .GetDefaultAudioEndpoint(eRender, eConsole)
-                    .map_err(|e| format!("no default output: {e}"))?;
-                let id = dev.GetId().map_err(|e| e.to_string())?;
-                let s = id.to_string().map_err(|e| e.to_string());
-                CoTaskMemFree(Some(id.0 as *const _));
-                s
+                    .GetDevice(&windows::core::HSTRING::from(want.as_str()))
+                    .map_err(|e| format!("output device: {e}"))?;
+                Ok((dev, want))
             }
+        }
+
+        fn resolved_id(en: &IMMDeviceEnumerator) -> Result<String, String> {
+            let (eps, default_id) = list_with(en)?;
+            source::resolve(&eps, default_id.as_deref(), &source::selection())
+                .ok_or_else(|| "no output device".to_string())
         }
 
         fn do_open(&mut self) -> Result<(u32, Open), String> {
@@ -257,15 +269,8 @@ pub(crate) mod wasapi {
                 let enumerator: IMMDeviceEnumerator =
                     CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
                         .map_err(|e| format!("device enumerator: {e}"))?;
-                let dev = enumerator
-                    .GetDefaultAudioEndpoint(eRender, eConsole)
-                    .map_err(|e| format!("no default output: {e}"))?;
-                let device_id = {
-                    let id = dev.GetId().map_err(|e| e.to_string())?;
-                    let s = id.to_string().unwrap_or_default();
-                    CoTaskMemFree(Some(id.0 as *const _));
-                    s
-                };
+                let seen_changes = source::change_count();
+                let (dev, device_id) = Self::resolve_device(&enumerator)?;
                 let client: IAudioClient = dev
                     .Activate(CLSCTX_ALL, None)
                     .map_err(|e| format!("activate: {e}"))?;
@@ -311,9 +316,74 @@ pub(crate) mod wasapi {
                         sample,
                         device_id,
                         checked: Instant::now(),
+                        seen_changes,
                     },
                 ))
             }
+        }
+    }
+
+    /// Active render endpoints and the id of the Windows default.
+    fn list_with(en: &IMMDeviceEnumerator) -> Result<(Vec<Endpoint>, Option<String>), String> {
+        unsafe {
+            let default_id = en
+                .GetDefaultAudioEndpoint(eRender, eConsole)
+                .ok()
+                .and_then(|d| device_id(&d));
+            let coll = en
+                .EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)
+                .map_err(|e| format!("list outputs: {e}"))?;
+            let n = coll.GetCount().map_err(|e| e.to_string())?;
+            let mut out = Vec::new();
+            for i in 0..n {
+                let Ok(dev) = coll.Item(i) else { continue };
+                let Some(id) = device_id(&dev) else { continue };
+                let name = friendly_name(&dev).unwrap_or_else(|| id.clone());
+                out.push(Endpoint { id, name });
+            }
+            Ok((out, default_id))
+        }
+    }
+
+    fn device_id(dev: &IMMDevice) -> Option<String> {
+        unsafe {
+            let id = dev.GetId().ok()?;
+            let s = id.to_string().ok();
+            CoTaskMemFree(Some(id.0 as *const _));
+            s
+        }
+    }
+
+    fn friendly_name(dev: &IMMDevice) -> Option<String> {
+        unsafe {
+            let store = dev.OpenPropertyStore(STGM_READ).ok()?;
+            let mut pv = store.GetValue(&PKEY_Device_FriendlyName).ok()?;
+            let name = PropVariantToStringAlloc(&pv).ok().and_then(|p| {
+                let s = p.to_string().ok();
+                CoTaskMemFree(Some(p.0 as *const _));
+                s
+            });
+            let _ = PropVariantClear(&mut pv);
+            name
+        }
+    }
+
+    /// For the picker: lists the outputs on a short-lived COM apartment of the calling thread.
+    pub fn list_endpoints() -> Result<(Vec<Endpoint>, Option<String>), String> {
+        unsafe {
+            // A different apartment model already on this thread (RPC_E_CHANGED_MODE) works
+            // as is and needs no matching uninit.
+            let inited = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
+            let r = (|| {
+                let en: IMMDeviceEnumerator =
+                    CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+                        .map_err(|e| format!("device enumerator: {e}"))?;
+                list_with(&en)
+            })();
+            if inited {
+                CoUninitialize();
+            }
+            r
         }
     }
 
@@ -360,12 +430,16 @@ pub(crate) mod wasapi {
             };
             unsafe {
                 WaitForSingleObject(o.event, timeout.as_millis().min(1_000) as u32);
-                // Follow default device changes: reopen when it is a different endpoint.
-                if o.checked.elapsed() >= DEVICE_CHECK {
+                // Follow the choice: reopen when it now resolves to a different endpoint. A
+                // changed selection is noticed at once, a changed default or device list
+                // at the next periodic check.
+                let changed = source::change_count() != o.seen_changes;
+                if changed || o.checked.elapsed() >= DEVICE_CHECK {
                     o.checked = Instant::now();
-                    if let Ok(id) = WasapiSource::default_id(&o.enumerator) {
+                    o.seen_changes = source::change_count();
+                    if let Ok(id) = WasapiSource::resolved_id(&o.enumerator) {
                         if id != o.device_id {
-                            return Err("default output device changed".into());
+                            return Err("selected output device changed".into());
                         }
                     }
                 }

@@ -146,6 +146,7 @@ impl Core {
         settings_store::save(&self.dir, &merged)?;
         let openrgb_changed = merged.openrgb != prev.openrgb;
         let openrgb = merged.openrgb.clone();
+        crate::effects::audio::source::set_selection(&merged.audio_source);
         *self.settings.lock().unwrap() = merged;
         if openrgb_changed {
             // New host/port/launch settings take effect now, not after a restart.
@@ -575,6 +576,110 @@ pub async fn effect_catalog() -> ApiResult<Vec<crate::effects::EffectInfo>> {
     Ok(crate::effects::catalog())
 }
 
+/// Sound outputs for the picker, and which one the current choice resolves to.
+#[tauri::command]
+pub async fn list_audio_outputs() -> ApiResult<crate::effects::audio::source::AudioOutputs> {
+    let sel = crate::effects::audio::source::selection();
+    tauri::async_runtime::spawn_blocking(move || crate::effects::audio::source::outputs_for(&sel))
+        .await
+        .map_err(|e| ApiError::new("audio", e.to_string()))?
+        .map_err(|e| ApiError::new("audio", e))
+}
+
+/// The saved audio source: `auto`, `default` or an endpoint id.
+#[tauri::command]
+pub async fn get_audio_source(core: State<'_, Core>) -> ApiResult<String> {
+    Ok(core.settings().audio_source)
+}
+
+/// Save the audio source and make a running capture follow it.
+#[tauri::command]
+pub async fn set_audio_source(core: State<'_, Core>, value: String) -> ApiResult<()> {
+    let v = value.trim();
+    let v = if v.is_empty() { "auto" } else { v }.to_string();
+    core.update_settings(|s| s.audio_source = v.clone());
+    crate::effects::audio::source::set_selection(&v);
+    Ok(())
+}
+
+/// Hold (`on`) or release the audio feed so the Settings level bar has something to show.
+#[tauri::command]
+pub async fn audio_meter(on: bool) -> ApiResult<()> {
+    meter::set(on);
+    Ok(())
+}
+
+/// Current overall level (0 to 1) and feed status for the level bar.
+#[tauri::command]
+pub async fn audio_levels() -> ApiResult<crate::effects::audio::source::AudioLevel> {
+    meter::touch();
+    let lv = crate::effects::audio::Hub::global().shared().load();
+    Ok(crate::effects::audio::source::AudioLevel {
+        level: lv.level.clamp(0.0, 1.0),
+        status: lv.status.as_str().to_string(),
+    })
+}
+
+mod meter {
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+
+    use crate::effects::audio::{Hub, Lease};
+
+    /// The meter lets go on its own when the page stops polling (window destroyed).
+    const IDLE: Duration = Duration::from_secs(4);
+
+    struct State {
+        /// Held only to keep the feed running; dropping it lets go.
+        _lease: Lease,
+        polled: Instant,
+    }
+
+    static STATE: Mutex<Option<State>> = Mutex::new(None);
+
+    fn lock() -> std::sync::MutexGuard<'static, Option<State>> {
+        STATE.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn set(on: bool) {
+        let mut g = lock();
+        if !on {
+            *g = None;
+            return;
+        }
+        if g.is_some() {
+            return;
+        }
+        *g = Some(State {
+            _lease: Hub::global().acquire(),
+            polled: Instant::now(),
+        });
+        let spawned = std::thread::Builder::new()
+            .name("audio-meter-watch".into())
+            .spawn(|| loop {
+                std::thread::sleep(Duration::from_secs(1));
+                let mut g = lock();
+                match g.as_ref() {
+                    None => return,
+                    Some(s) if s.polled.elapsed() > IDLE => {
+                        *g = None;
+                        return;
+                    }
+                    Some(_) => {}
+                }
+            });
+        if spawned.is_err() {
+            *g = None;
+        }
+    }
+
+    pub fn touch() {
+        if let Some(s) = lock().as_mut() {
+            s.polled = Instant::now();
+        }
+    }
+}
+
 /// Start or replace the software effect. Returns how many devices it drives.
 #[tauri::command]
 pub async fn start_effect(
@@ -620,6 +725,18 @@ pub async fn stop_effect(core: State<'_, Core>) -> ApiResult<()> {
 #[tauri::command]
 pub async fn get_effect(core: State<'_, Core>) -> ApiResult<Option<EffectRef>> {
     core.engine.get_effect().await
+}
+
+/// Starred scene keys (`builtin:<name>` or a saved scene name).
+#[tauri::command]
+pub async fn get_favorites(core: State<'_, Core>) -> ApiResult<Vec<String>> {
+    Ok(crate::storage::favorites::load(core.dir()))
+}
+
+/// Star or unstar a scene; returns the new list.
+#[tauri::command]
+pub async fn set_favorite(core: State<'_, Core>, key: String, on: bool) -> ApiResult<Vec<String>> {
+    crate::storage::favorites::set(core.dir(), &key, on)
 }
 
 #[tauri::command]

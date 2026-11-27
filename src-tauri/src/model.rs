@@ -271,6 +271,8 @@ pub struct Settings {
     pub auto_update: bool,
     /// Unix seconds of the last update check; 0 when never checked.
     pub last_update_check: u32,
+    /// Sound output the Reactive scenes listen to: `auto`, `default` or an endpoint id.
+    pub audio_source: String,
 }
 
 impl Default for Settings {
@@ -286,6 +288,7 @@ impl Default for Settings {
             skin_color: Color::new(255, 32, 32),
             auto_update: true,
             last_update_check: 0,
+            audio_source: "auto".into(),
         }
     }
 }
@@ -299,6 +302,8 @@ pub enum SceneCategory {
     Cyber,
     Ambient,
     Nature,
+    Focus,
+    Night,
     Party,
     Reactive,
 }

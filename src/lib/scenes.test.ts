@@ -1,19 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { EFFECT_CATALOG, LOOK_TYPES } from './effects';
-import { builtinsIn, groupLooks, liveTab, loadTab, resolveTab, saveTab, sceneCategory, tabCounts, TABS, visibleLooks, type SceneMeta } from './scenes';
+import { builtinKey, builtinsIn, favoriteScenes, groupLooks, liveTab, loadTab, resolveTab, saveTab, sceneCategory, tabCounts, TABS, visibleLooks, type SceneMeta } from './scenes';
 
 const eff = { id: 'fire', params: {} } as unknown as SceneMeta['effect'];
 const s = (name: string, category?: string): SceneMeta => ({ name, description: '', effect: eff, category: category as SceneMeta['category'] });
 const scenes = [s('A', 'fps'), s('B', 'fps'), s('C', 'racing'), s('D', 'reactive'), s('E'), s('F', 'bogus')];
 
 describe('scene tabs', () => {
-  it('has the eight tabs in order', () => {
-    expect(TABS.map((t) => t.key)).toEqual(['fps', 'racing', 'cyber', 'ambient', 'nature', 'party', 'reactive', 'mine']);
+  it('has the eleven tabs in order', () => {
+    expect(TABS.map((t) => t.key)).toEqual(['favorites', 'fps', 'racing', 'cyber', 'ambient', 'nature', 'focus', 'night', 'party', 'reactive', 'mine']);
   });
   it('counts per tab; unknown or missing categories land in ambient', () => {
     const c = tabCounts(scenes, 3);
     expect(c).toMatchObject({ fps: 2, racing: 1, cyber: 0, ambient: 2, reactive: 1, mine: 3 });
     expect(sceneCategory(s('X', 'bogus'))).toBe('ambient');
+  });
+  it('counts favourites and lists only starred scenes that still exist', () => {
+    expect(tabCounts(scenes, 0, 2).favorites).toBe(2);
+    const f = favoriteScenes([builtinKey('B'), builtinKey('A'), 'Mine', 'Gone'], scenes, ['Mine', 'Other']);
+    expect(f.builtin.map((x) => x.name)).toEqual(['A', 'B']);
+    expect(f.user).toEqual(['Mine']);
   });
   it('filters builtins by tab; My Scenes has none', () => {
     expect(builtinsIn(scenes, 'fps').map((x) => x.name)).toEqual(['A', 'B']);
