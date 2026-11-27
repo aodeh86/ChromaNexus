@@ -21,6 +21,7 @@ use crate::model::{
 pub mod convert;
 pub mod launcher;
 pub mod proto;
+pub mod quirks;
 
 use convert::{Controllable, CtrlInfo};
 use proto::Client;
@@ -97,10 +98,14 @@ impl OpenRgbBackend {
         if let Some(info) = self.shared.lock().ctrls.get_mut(id) {
             info.active_mode = mode as i32;
             info.primed = true;
-            if let Some(raw) = raw {
-                if let Some(slot) = info.modes.get_mut(mode) {
-                    *slot = raw;
+            match raw {
+                Some(raw) => {
+                    if let Some(slot) = info.modes.get_mut(mode) {
+                        *slot = raw;
+                    }
                 }
+                // A mode switch made by `prepare_controllable`.
+                None => info.asserts = info.asserts.saturating_add(1),
             }
         }
     }
@@ -115,15 +120,23 @@ impl OpenRgbBackend {
         let Controllable { mode, direct } = info.controllable.ok_or(BackendError::Unsupported)?;
         let already = info.active_mode == mode as i32;
         let mut bytes = Vec::new();
+        let mut reasserted = false;
         if direct {
             // The first write after each (re)load re-asserts Direct even when the cache says
             // it is active: the server's own state may have moved since.
-            if !already || !info.primed {
+            // Some controllers (MSI Mystic Light 185) drop the first Direct switch: send it
+            // once more on the next frame, never more than that.
+            let reassert = already
+                && info.primed
+                && info.asserts < 2
+                && info.quirk.is_some_and(|q| q.reassert_direct);
+            reasserted = reassert;
+            if !already || !info.primed || reassert {
                 // The server may already report Direct while the hardware still runs its
                 // stored effect (ASUS Aura, Lian Li hubs): a redundant UPDATEMODE does not
                 // reach the device. Bounce through an inert mode first so the switch into
                 // Direct is a real transition.
-                if already {
+                if already && !info.primed {
                     if let Some(b) = bounce_mode(&info.modes, mode) {
                         let mut m = full_brightness(info.modes[b].clone());
                         if m.flags & proto::flag::HAS_MODE_SPECIFIC_COLOR != 0 {
@@ -131,8 +144,26 @@ impl OpenRgbBackend {
                             // Use the target color so a device that ignores the follow-up
                             // switch to Direct still shows the requested color, never black.
                             m.colors = vec![static_color.unwrap_or(Color::BLACK); n];
+                            bytes.extend(proto::update_mode_packet(
+                                info.index, b as u32, &m, proto_v,
+                            ));
+                        } else if m.flags & proto::flag::HAS_PER_LED_COLOR != 0 {
+                            // Static with per-LED colors only: the mode packet carries no
+                            // color, so paint the LEDs with the target color right after it.
+                            bytes.extend(proto::update_mode_packet(
+                                info.index, b as u32, &m, proto_v,
+                            ));
+                            if let Some(c) = static_color {
+                                bytes.extend(proto::update_leds_packet(
+                                    info.index,
+                                    &vec![c; info.total_leds],
+                                ));
+                            }
+                        } else {
+                            bytes.extend(proto::update_mode_packet(
+                                info.index, b as u32, &m, proto_v,
+                            ));
                         }
-                        bytes.extend(proto::update_mode_packet(info.index, b as u32, &m, proto_v));
                     }
                 }
                 bytes.extend(proto::update_mode_packet(
@@ -150,8 +181,40 @@ impl OpenRgbBackend {
             }
             bytes = proto::update_mode_packet(info.index, mode as u32, &m, proto_v);
         }
-        Ok((bytes, (!already || !info.primed).then_some(mode)))
+        Ok((
+            bytes,
+            (!already || !info.primed || reasserted).then_some(mode),
+        ))
     }
+}
+
+/// Solid color on a controller whose "Static" mode has per-LED colors only (MSI Mystic Light
+/// 185): the mode at full brightness, then every LED filled with `c`. Only for controllers
+/// whose quirk row asks for it. Returns `(mode index, raw mode, packets)`.
+fn per_led_static_solid(
+    info: &CtrlInfo,
+    c: Color,
+    proto_v: u32,
+) -> Option<(usize, proto::RawMode, Vec<u8>)> {
+    if !info.quirk.is_some_and(|q| q.per_led_static_solid) {
+        return None;
+    }
+    let idx = info
+        .modes
+        .iter()
+        .position(|m| m.name.eq_ignore_ascii_case("static"))?;
+    let m = full_brightness(info.modes[idx].clone());
+    if m.flags & proto::flag::HAS_PER_LED_COLOR == 0
+        || m.flags & proto::flag::HAS_MODE_SPECIFIC_COLOR != 0
+    {
+        return None;
+    }
+    let mut bytes = proto::update_mode_packet(info.index, idx as u32, &m, proto_v);
+    bytes.extend(proto::update_leds_packet(
+        info.index,
+        &vec![c; info.total_leds],
+    ));
+    Some((idx, m, bytes))
 }
 
 /// The device's "Static" mode carrying `c` as its single mode color, if it has one.
@@ -446,6 +509,11 @@ impl Backend for OpenRgbBackend {
                         client.protocol(),
                     ))
                     .await?;
+                self.remember_mode(dev, idx, Some(raw));
+                return Ok(());
+            }
+            if let Some((idx, raw, bytes)) = per_led_static_solid(&info, *c, client.protocol()) {
+                client.send(&bytes).await?;
                 self.remember_mode(dev, idx, Some(raw));
                 return Ok(());
             }
@@ -906,7 +974,131 @@ mod prepare_tests {
             zone_ranges: vec![(0, 4)],
             synthetic_zone: false,
             primed,
+            quirk: None,
+            asserts: 0,
         }
+    }
+
+    #[derive(Debug, PartialEq)]
+    enum Op {
+        Mode(u32),
+        Leds(Vec<Color>),
+    }
+
+    /// Mode and LED writes of a packet stream, in order.
+    fn ops(bytes: &[u8]) -> Vec<Op> {
+        let (mut i, mut out) = (0, vec![]);
+        while i + 16 <= bytes.len() {
+            let id = u32::from_le_bytes(bytes[i + 8..i + 12].try_into().unwrap());
+            let sz = u32::from_le_bytes(bytes[i + 12..i + 16].try_into().unwrap()) as usize;
+            let body = &bytes[i + 16..i + 16 + sz];
+            if id == proto::pkt::UPDATE_MODE {
+                out.push(Op::Mode(u32::from_le_bytes(body[4..8].try_into().unwrap())));
+            } else if id == proto::pkt::UPDATE_LEDS {
+                let n = u16::from_le_bytes(body[4..6].try_into().unwrap()) as usize;
+                out.push(Op::Leds(
+                    (0..n)
+                        .map(|k| {
+                            let c = &body[6 + 4 * k..];
+                            Color::new(c[0], c[1], c[2])
+                        })
+                        .collect(),
+                ));
+            }
+            i += 16 + sz;
+        }
+        out
+    }
+
+    /// MSI-like: Direct, plus Static that has per-LED colors but no mode-specific color.
+    fn msi_modes() -> Vec<proto::RawMode> {
+        let mut st = rm(
+            "Static",
+            proto::flag::HAS_PER_LED_COLOR | proto::flag::HAS_BRIGHTNESS,
+        );
+        st.colors_min = 0;
+        st.colors_max = 0;
+        st.color_mode = 1;
+        st.brightness_max = 10;
+        let mut d = rm("Direct", proto::flag::HAS_PER_LED_COLOR);
+        d.color_mode = 1;
+        vec![d, st]
+    }
+
+    fn msi_info(active: i32, primed: bool, asserts: u8) -> CtrlInfo {
+        let mut i = info(active, primed, msi_modes());
+        i.quirk = quirks::find(
+            "MSI",
+            "MSI Mystic Light Device (185-byte)",
+            &["JRGB1", "JRAINBOW1"],
+        );
+        assert!(i.quirk.is_some());
+        i.asserts = asserts;
+        i
+    }
+
+    const RED: Color = Color { r: 255, g: 0, b: 0 };
+
+    #[test]
+    fn per_led_static_bounce_paints_target_color() {
+        let i = msi_info(0, false, 0);
+        let (b, sw) = OpenRgbBackend::prepare_controllable(&i, 5, Some(RED)).unwrap();
+        let o = ops(&b);
+        assert_eq!(o, vec![Op::Mode(1), Op::Leds(vec![RED; 4]), Op::Mode(0)]);
+        assert_eq!(sw, Some(0));
+        for op in &o {
+            if let Op::Leds(v) = op {
+                assert!(v.iter().any(|c| *c != Color::BLACK));
+            }
+        }
+    }
+
+    #[test]
+    fn mode_specific_bounce_sequence_is_unchanged() {
+        // ASUS / Lian Li / Cooler Master style: Static carries its color in the mode.
+        let mut st = rm("Static", proto::flag::HAS_MODE_SPECIFIC_COLOR);
+        st.colors_min = 1;
+        st.colors_max = 1;
+        let mut d = rm("Direct", proto::flag::HAS_PER_LED_COLOR);
+        d.color_mode = 1;
+        let i = info(0, false, vec![d, st]);
+        let (b, _) = OpenRgbBackend::prepare_controllable(&i, 5, Some(RED)).unwrap();
+        // Two mode writes, no LED write, and the bounce mode carries the target color.
+        assert_eq!(ops(&b), vec![Op::Mode(1), Op::Mode(0)]);
+        let first = &b[..16 + u32::from_le_bytes(b[12..16].try_into().unwrap()) as usize];
+        let mut m = i.modes[1].clone();
+        m.colors = vec![RED];
+        assert_eq!(first, &proto::update_mode_packet(2, 1, &m, 5)[..]);
+        // No quirk: never re-asserts.
+        let (b, sw) = OpenRgbBackend::prepare_controllable(
+            &info(0, true, vec![rm("Direct", proto::flag::HAS_PER_LED_COLOR)]),
+            5,
+            Some(RED),
+        )
+        .unwrap();
+        assert!(b.is_empty() && sw.is_none());
+    }
+
+    #[test]
+    fn msi_reasserts_direct_once_after_first_frame() {
+        let (b, sw) =
+            OpenRgbBackend::prepare_controllable(&msi_info(0, true, 1), 5, Some(RED)).unwrap();
+        assert_eq!(ops(&b), vec![Op::Mode(0)]);
+        assert_eq!(sw, Some(0));
+        let (b, sw) =
+            OpenRgbBackend::prepare_controllable(&msi_info(0, true, 2), 5, Some(RED)).unwrap();
+        assert!(b.is_empty() && sw.is_none());
+    }
+
+    #[test]
+    fn solid_fallback_only_for_allowlisted_controller() {
+        let on = msi_info(0, true, 2);
+        let (idx, m, bytes) = per_led_static_solid(&on, RED, 5).unwrap();
+        assert_eq!(idx, 1);
+        assert_eq!(m.brightness, 10);
+        assert_eq!(ops(&bytes), vec![Op::Mode(1), Op::Leds(vec![RED; 4])]);
+        let off = info(0, true, msi_modes());
+        assert!(per_led_static_solid(&off, RED, 5).is_none());
     }
 
     /// Mode indices of every UPDATE_MODE packet in `bytes`.

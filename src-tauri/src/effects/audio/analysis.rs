@@ -1,4 +1,5 @@
-//! Light audio analysis: level, peak, 16 log-spaced bands and beat detection.
+//! Light audio analysis: level, peak, 16 log-spaced bands, beat detection, and three game cues
+//! (a sharp high-mid crack, a deep boom, and the dominant pitch in the engine range).
 //!
 //! Input is mono samples at the device rate. Every [`HOP`] samples a Hann windowed
 //! [`FFT_N`]-point FFT is taken, so the cost is about one 1024-point FFT per 10 ms. Silence skips
@@ -30,6 +31,33 @@ const BEAT_RATIO: f32 = 1.55;
 const REFRACTORY: f32 = 0.18;
 /// Quietest beat that counts, as a bass amplitude (about -38 dBFS).
 const BEAT_FLOOR: f32 = 0.0125;
+
+/// Running averages for the onset detectors settle over this long (seconds).
+const ONSET_AVG_TAU: f32 = 0.35;
+/// Crack: energy between these frequencies must jump against its running average.
+const CRACK_MID: (f32, f32) = (1_000.0, 4_000.0);
+/// Crack: the air above the mids must jump too, so a sharp transient is told from a voice.
+const CRACK_HIGH: (f32, f32) = (4_000.0, 10_000.0);
+/// Smallest crack that counts, as a summed bin amplitude (about -22 dBFS).
+const CRACK_FLOOR: f32 = 0.08;
+/// Mid band energy must be this many times its recent average.
+const CRACK_RATIO: f32 = 6.0;
+/// Cracks closer than this are one crack (seconds).
+const CRACK_REFRACTORY: f32 = 0.08;
+/// Boom: the deep bass range.
+const BOOM_LOW: (f32, f32) = (30.0, 120.0);
+/// Smallest boom that counts, as a summed bin amplitude (about -20 dBFS).
+const BOOM_FLOOR: f32 = 0.1;
+/// Bass energy must be this many times its recent average.
+const BOOM_RATIO: f32 = 3.0;
+/// Booms closer than this are one boom (seconds).
+const BOOM_REFRACTORY: f32 = 0.3;
+/// Pitch search range in Hz (engine note).
+const PITCH_RANGE: (f32, f32) = (80.0, 400.0);
+/// Quietest tone that gives a pitch, as a bin amplitude.
+const PITCH_FLOOR: f32 = 0.015;
+/// The pitch peak must stand this far above the rest of the low spectrum (power ratio).
+const PITCH_PEAK_RATIO: f32 = 6.0;
 
 /// In-place radix-2 FFT with precomputed tables.
 pub struct Fft {
@@ -106,6 +134,14 @@ pub struct Features {
     pub beat: bool,
     /// How strong that beat was, 0..1 (0 when `beat` is false).
     pub beat_strength: f32,
+    /// Strength (0..1) of a sharp broadband crack with strong 1-4 kHz energy in this frame, such
+    /// as a gunshot; 0 when there was none.
+    pub crack: f32,
+    /// Strength (0..1) of a loud, bass-heavy (30-120 Hz) onset in this frame, such as an
+    /// explosion; 0 when there was none.
+    pub boom: f32,
+    /// Dominant pitch in 80-400 Hz (an engine note), 0 when there is no clear tone.
+    pub pitch: f32,
 }
 
 /// Streaming analyzer for one mono stream.
@@ -133,6 +169,25 @@ pub struct Analyzer {
     hist_sum: f32,
     since_beat: f32,
     bin_hz: f32,
+    low_bins: (usize, usize),
+    mid_bins: (usize, usize),
+    high_bins: (usize, usize),
+    pitch_bins: (usize, usize),
+    /// Hops seen, saturating; the onset averages are trusted after a few.
+    warm: u32,
+    low_avg: f32,
+    mid_avg: f32,
+    high_avg: f32,
+    since_crack: f32,
+    since_boom: f32,
+}
+
+/// Inclusive bin range for `lo..=hi` Hz, at least one bin and inside the usable spectrum.
+fn bins_for(bin_hz: f32, lo: f32, hi: f32) -> (usize, usize) {
+    let top = FFT_N / 2 - 2;
+    let a = ((lo / bin_hz).round() as usize).clamp(1, top);
+    let b = ((hi / bin_hz).round() as usize).clamp(a, top);
+    (a, b)
 }
 
 impl Analyzer {
@@ -165,6 +220,19 @@ impl Analyzer {
             hist_sum: 0.0,
             since_beat: 10.0,
             bin_hz,
+            low_bins: bins_for(bin_hz, BOOM_LOW.0, BOOM_LOW.1),
+            mid_bins: bins_for(bin_hz, CRACK_MID.0, CRACK_MID.1),
+            high_bins: bins_for(bin_hz, CRACK_HIGH.0, CRACK_HIGH.1),
+            pitch_bins: {
+                let (a, b) = bins_for(bin_hz, PITCH_RANGE.0, PITCH_RANGE.1);
+                (a.max(2), b.max(3))
+            },
+            warm: 0,
+            low_avg: 0.0,
+            mid_avg: 0.0,
+            high_avg: 0.0,
+            since_crack: 10.0,
+            since_boom: 10.0,
         }
     }
 
@@ -231,6 +299,8 @@ impl Analyzer {
         let mut strength = 0.0;
         let mut targets = [0.0f32; BANDS];
         let mut bass_energy = 0.0f32;
+        let (mut low_e, mut mid_e, mut high_e) = (0.0f32, 0.0f32, 0.0f32);
+        let mut pitch = 0.0f32;
 
         // The ring holds this many hops of history; all zero after enough silence.
         if self.quiet_hops as usize >= FFT_N / HOP {
@@ -261,6 +331,11 @@ impl Analyzer {
                 targets[b] = rel * gate;
             }
             bass_energy = (1..=BEAT_BINS).map(power).sum::<f32>();
+            let sum = |r: (usize, usize)| (r.0..=r.1).map(power).sum::<f32>();
+            low_e = sum(self.low_bins);
+            mid_e = sum(self.mid_bins);
+            high_e = sum(self.high_bins);
+            pitch = self.pitch_of(&power);
         }
         for b in 0..BANDS {
             self.bands[b] = follow(self.bands[b], targets[b], dt, 0.012, 0.14);
@@ -293,6 +368,8 @@ impl Analyzer {
         self.hist_sum += bass_energy;
         self.hist_pos = (self.hist_pos + 1) % HIST;
 
+        let (crack, boom) = self.onsets(dt, low_e, mid_e, high_e);
+
         Features {
             rms,
             level: self.level,
@@ -301,6 +378,95 @@ impl Analyzer {
             bass: self.bands[..4].iter().sum::<f32>() / 4.0,
             beat,
             beat_strength: strength,
+            crack,
+            boom,
+            pitch,
+        }
+    }
+
+    /// Band-limited onset detectors: `(crack, boom)` strengths for this hop, 0 for none.
+    fn onsets(&mut self, dt: f32, low_e: f32, mid_e: f32, high_e: f32) -> (f32, f32) {
+        self.since_crack += dt;
+        self.since_boom += dt;
+        let (mut crack, mut boom) = (0.0, 0.0);
+        if self.warm >= 16 {
+            // Gunshot: a sudden jump in the high mids and above, loud enough to matter.
+            let mid_amp = mid_e.sqrt();
+            if mid_amp > CRACK_FLOOR
+                && mid_e > CRACK_RATIO * self.mid_avg.max(1e-9)
+                && high_e > 2.0 * self.high_avg.max(1e-9)
+                && high_e > 0.02 * mid_e
+                && self.since_crack > CRACK_REFRACTORY
+            {
+                self.since_crack = 0.0;
+                crack = (0.4 + 0.6 * (mid_amp - CRACK_FLOOR) / 0.5).clamp(0.4, 1.0);
+            }
+            // Explosion: a loud jump in the deep bass that outweighs everything above 1 kHz.
+            let low_amp = low_e.sqrt();
+            if low_amp > BOOM_FLOOR
+                && low_e > BOOM_RATIO * self.low_avg.max(1e-9)
+                && low_e > mid_e + high_e
+                && self.since_boom > BOOM_REFRACTORY
+            {
+                self.since_boom = 0.0;
+                boom = (0.35 + 0.65 * (low_amp - BOOM_FLOOR) / 0.6).clamp(0.35, 1.0);
+            }
+        }
+        self.warm = self.warm.saturating_add(1);
+        let a = 1.0 - (-dt / ONSET_AVG_TAU).exp();
+        // The averages sit still just after a detection, so a burst of fire does not raise the
+        // bar for the next shot.
+        let (crack_hold, boom_hold) = (self.since_crack < 0.25, self.since_boom < 0.25);
+        if !boom_hold {
+            self.low_avg += (low_e - self.low_avg) * a;
+        }
+        if !crack_hold {
+            self.mid_avg += (mid_e - self.mid_avg) * a;
+            self.high_avg += (high_e - self.high_avg) * a;
+        }
+        (crack, boom)
+    }
+
+    /// Dominant tone in the engine range, in Hz (0 for none). Parabolic interpolation on the
+    /// log power around the loudest bin gives better than one bin of resolution.
+    fn pitch_of(&self, power: &impl Fn(usize) -> f32) -> f32 {
+        let (lo, hi) = self.pitch_bins;
+        let top = (hi * 3).min(FFT_N / 2 - 2);
+        let (mut best, mut best_p) = (lo, 0.0f32);
+        for k in lo..=hi {
+            let p = power(k);
+            if p > best_p {
+                best = k;
+                best_p = p;
+            }
+        }
+        if best_p < PITCH_FLOOR * PITCH_FLOOR {
+            return 0.0;
+        }
+        // The peak must stand clear of the rest of the low spectrum, beyond its own skirt.
+        let (mut rest, mut n) = (0.0f32, 0usize);
+        for k in 1..=top {
+            if k.abs_diff(best) > 2 {
+                rest += power(k);
+                n += 1;
+            }
+        }
+        if n > 0 && best_p < PITCH_PEAK_RATIO * rest / n as f32 {
+            return 0.0;
+        }
+        let ln = |k: usize| power(k).max(1e-20).ln();
+        let (a, b, c) = (ln(best - 1), ln(best), ln(best + 1));
+        let den = a - 2.0 * b + c;
+        let delta = if den < -1e-6 {
+            (0.5 * (a - c) / den).clamp(-0.5, 0.5)
+        } else {
+            0.0
+        };
+        let hz = (best as f32 + delta) * self.bin_hz;
+        if hz < PITCH_RANGE.0 * 0.9 || hz > PITCH_RANGE.1 * 1.1 {
+            0.0
+        } else {
+            hz.clamp(PITCH_RANGE.0, PITCH_RANGE.1)
         }
     }
 }
@@ -527,6 +693,195 @@ mod tests {
         let mut a = Analyzer::new(SR);
         let (x, _) = clicks(0.5, 4.0, 0.002);
         assert_eq!(run(&mut a, &x).iter().filter(|f| f.beat).count(), 0);
+    }
+
+    /// White-ish noise in -1..1, deterministic.
+    fn noise_at(i: usize) -> f32 {
+        let mut x = (i as u32).wrapping_mul(2_654_435_761) ^ 0x9E37_79B9;
+        x ^= x >> 15;
+        x = x.wrapping_mul(0x2C1B_3C6D);
+        x ^= x >> 12;
+        x = x.wrapping_mul(0x297A_2D39);
+        x ^= x >> 15;
+        (x >> 8) as f32 / 8_388_608.0 - 1.0
+    }
+
+    /// A quiet room tone with `f(i)` mixed in from `at` seconds.
+    fn scene(secs: f32, at: f32, f: impl Fn(usize) -> f32) -> Vec<f32> {
+        let n = (SR as f32 * secs) as usize;
+        let start = (at * SR as f32) as usize;
+        (0..n)
+            .map(|i| {
+                let hum = 0.01 * (2.0 * PI * 90.0 * i as f32 / SR as f32).sin();
+                hum + if i >= start { f(i - start) } else { 0.0 }
+            })
+            .collect()
+    }
+
+    fn count(out: &[Features], pick: impl Fn(&Features) -> f32) -> usize {
+        out.iter().filter(|f| pick(f) > 0.0).count()
+    }
+
+    /// A gunshot: a hard noise burst that dies in about 40 ms.
+    fn shot(amp: f32) -> impl Fn(usize) -> f32 {
+        move |k| amp * noise_at(k) * (-(k as f32) / (0.012 * SR as f32)).exp()
+    }
+
+    #[test]
+    fn a_gunshot_is_one_crack_and_nothing_else() {
+        let mut a = Analyzer::new(SR);
+        let out = run(&mut a, &scene(2.0, 1.0, shot(0.7)));
+        assert_eq!(count(&out, |f| f.crack), 1);
+        assert_eq!(count(&out, |f| f.boom), 0);
+        let c = out.iter().map(|f| f.crack).fold(0.0, f32::max);
+        assert!((0.4..=1.0).contains(&c));
+        // Louder is stronger.
+        let mut a = Analyzer::new(SR);
+        let soft = run(&mut a, &scene(2.0, 1.0, shot(0.45)));
+        let s = soft.iter().map(|f| f.crack).fold(0.0, f32::max);
+        assert!(s > 0.0 && s < c, "{s} < {c}");
+    }
+
+    #[test]
+    fn rapid_fire_gives_a_crack_per_shot() {
+        let mut a = Analyzer::new(SR);
+        let x: Vec<f32> = (0..SR as usize * 3)
+            .map(|i| {
+                let k = i % (SR as usize / 8);
+                if i > SR as usize / 2 {
+                    shot(0.6)(k)
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let n = count(&run(&mut a, &x), |f| f.crack);
+        assert!((18..=22).contains(&n), "{n} cracks for 20 shots");
+    }
+
+    #[test]
+    fn soft_sounds_and_voices_are_not_cracks() {
+        // A 300 Hz soft click, a footstep thud, and a voice that starts abruptly.
+        let click = |k: usize| {
+            0.3 * (-(k as f32) / 300.0).exp() * (2.0 * PI * 300.0 * k as f32 / SR as f32).sin()
+        };
+        let step = |k: usize| 0.05 * noise_at(k) * (-(k as f32) / 900.0).exp();
+        let voice = |k: usize| {
+            (1..=14)
+                .map(|h| 0.03 * (2.0 * PI * 140.0 * h as f32 * k as f32 / SR as f32).sin())
+                .sum::<f32>()
+        };
+        for (name, f) in [
+            ("click", &click as &dyn Fn(usize) -> f32),
+            ("step", &step),
+            ("voice", &voice),
+        ] {
+            let mut a = Analyzer::new(SR);
+            let out = run(&mut a, &scene(2.0, 1.0, f));
+            assert_eq!(count(&out, |f| f.crack), 0, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_loud_deep_thud_is_a_boom_not_a_crack() {
+        let mut a = Analyzer::new(SR);
+        let boom = |k: usize| {
+            0.8 * (-(k as f32) / (0.08 * SR as f32)).exp()
+                * (2.0 * PI * 60.0 * k as f32 / SR as f32).sin()
+        };
+        let out = run(&mut a, &scene(2.5, 1.0, boom));
+        assert_eq!(count(&out, |f| f.boom), 1);
+        assert_eq!(count(&out, |f| f.crack), 0);
+        let b = out.iter().map(|f| f.boom).fold(0.0, f32::max);
+        assert!((0.35..=1.0).contains(&b));
+    }
+
+    #[test]
+    fn hi_hats_and_quiet_bass_are_not_booms() {
+        let hat = |k: usize| 0.5 * noise_at(k) * (-(k as f32) / (0.004 * SR as f32)).exp();
+        let mut a = Analyzer::new(SR);
+        let out = run(&mut a, &scene(2.0, 1.0, hat));
+        assert_eq!(count(&out, |f| f.boom), 0);
+        let quiet = |k: usize| {
+            0.03 * (-(k as f32) / 2000.0).exp() * (2.0 * PI * 60.0 * k as f32 / SR as f32).sin()
+        };
+        let mut a = Analyzer::new(SR);
+        let out = run(&mut a, &scene(2.0, 1.0, quiet));
+        assert_eq!(count(&out, |f| f.boom), 0);
+    }
+
+    #[test]
+    fn steady_loud_sound_and_silence_raise_no_onsets() {
+        let mut a = Analyzer::new(SR);
+        let out = run(&mut a, &vec![0.0; SR as usize * 2]);
+        assert!(out
+            .iter()
+            .all(|f| f.crack == 0.0 && f.boom == 0.0 && f.pitch == 0.0));
+        let mut a = Analyzer::new(SR);
+        let x: Vec<f32> = (0..SR as usize * 3)
+            .map(|i| 0.4 * noise_at(i) + 0.3 * (2.0 * PI * 60.0 * i as f32 / SR as f32).sin())
+            .collect();
+        let out = run(&mut a, &x);
+        // The very start may register; a steady sound never does afterwards.
+        assert_eq!(
+            count(&out[100..], |f| f.crack) + count(&out[100..], |f| f.boom),
+            0
+        );
+    }
+
+    #[test]
+    fn pitch_follows_an_engine_note() {
+        for hz in [100.0f32, 130.0, 180.0, 250.0, 320.0, 380.0] {
+            let mut a = Analyzer::new(SR);
+            let x: Vec<f32> = (0..SR as usize / 2)
+                .map(|i| {
+                    let t = i as f32 / SR as f32;
+                    0.3 * (2.0 * PI * hz * t).sin() + 0.1 * (2.0 * PI * hz * 2.0 * t).sin()
+                })
+                .collect();
+            let out = run(&mut a, &x);
+            let p = out.last().unwrap().pitch;
+            assert!((p - hz).abs() < hz * 0.08, "{hz} Hz read as {p}");
+        }
+    }
+
+    #[test]
+    fn pitch_is_zero_for_noise_quiet_tones_and_high_notes() {
+        let mut a = Analyzer::new(SR);
+        let noise: Vec<f32> = (0..SR as usize).map(|i| 0.3 * noise_at(i)).collect();
+        let out = run(&mut a, &noise);
+        assert!(
+            out[10..].iter().filter(|f| f.pitch > 0.0).count() < out.len() / 20,
+            "noise rarely reads as a tone"
+        );
+        let mut a = Analyzer::new(SR);
+        let out = run(&mut a, &sine(200.0, 0.004, 0.5));
+        assert_eq!(out.last().unwrap().pitch, 0.0);
+        let mut a = Analyzer::new(SR);
+        let out = run(&mut a, &sine(1_500.0, 0.5, 0.5));
+        assert_eq!(out.last().unwrap().pitch, 0.0);
+    }
+
+    #[test]
+    fn game_cues_work_at_other_sample_rates() {
+        for sr in [44_100u32, 96_000] {
+            let mut a = Analyzer::new(sr);
+            let n = sr as usize * 2;
+            let x: Vec<f32> = (0..n)
+                .map(|i| {
+                    let k = i.saturating_sub(sr as usize);
+                    let burst = if i >= sr as usize {
+                        0.7 * noise_at(k) * (-(k as f32) / (0.012 * sr as f32)).exp()
+                    } else {
+                        0.0
+                    };
+                    0.3 * (2.0 * PI * 150.0 * i as f32 / sr as f32).sin() * 0.0 + burst
+                })
+                .collect();
+            let mut cracks = 0;
+            a.push(&x, |f| cracks += usize::from(f.crack > 0.0));
+            assert_eq!(cracks, 1, "{sr} Hz");
+        }
     }
 
     #[test]

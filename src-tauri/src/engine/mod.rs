@@ -1285,28 +1285,54 @@ impl Engine {
     /// Re-apply saved sizes to devices whose zones differ (new device, reconnect, reset).
     /// Runs before any color write so colors land on the right LED count.
     async fn apply_saved_sizes(&mut self) {
-        if self.zone_sizes.is_empty() {
-            return;
-        }
         let mut todo = vec![];
+        let mut clamped = vec![];
         for d in &self.devices {
             if !d.available || self.yielded(d) {
                 continue;
             }
-            for (zone, size) in self.zone_sizes.for_device(&d.id) {
+            let saved = self.zone_sizes.for_device(&d.id);
+            // Zones larger than their allowed maximum (a cap reported by the backend) shrink
+            // even without a saved size.
+            let oversize = d.zones.iter().filter_map(|z| {
+                let (_, max) = z.resizable?;
+                (z.leds.len() as u32 > max && !saved.iter().any(|(i, _)| *i == z.id))
+                    .then_some((z.id, max))
+            });
+            let wanted: Vec<(u32, u32)> = saved.iter().copied().chain(oversize).collect();
+            for (zone, size) in wanted {
                 let Some(z) = d.zones.iter().find(|z| z.id == zone) else {
                     continue;
                 };
                 let Some((min, max)) = z.resizable else {
                     continue;
                 };
-                if size < min || size > max || z.leds.len() as u32 == size {
+                let target = zones::clamp_saved_size(size, min, max);
+                if target != size {
+                    tracing::info!(
+                        "{} zone {}: saved size {size} clamped to {target} (allowed {min}..={max})",
+                        d.id,
+                        z.name
+                    );
+                    clamped.push((d.id.clone(), zone, target));
+                }
+                if z.leds.len() as u32 == target {
                     continue;
                 }
-                if self.resize_tried.contains(&(d.id.clone(), zone, size)) {
+                if self.resize_tried.contains(&(d.id.clone(), zone, target)) {
                     continue;
                 }
-                todo.push((d.clone(), zone, size));
+                todo.push((d.clone(), zone, target));
+            }
+        }
+        if !clamped.is_empty() {
+            for (id, zone, size) in &clamped {
+                self.zone_sizes.set(id, *zone, *size);
+            }
+            if let Some(dir) = &self.zone_dir {
+                if let Err(e) = zones::save(dir, &self.zone_sizes) {
+                    tracing::warn!("could not save zone sizes: {e}");
+                }
             }
         }
         let mut backends: Vec<&'static str> = vec![];

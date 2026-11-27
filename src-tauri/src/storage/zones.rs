@@ -36,6 +36,12 @@ impl ZoneSizes {
     }
 }
 
+/// A saved size forced into the zone's currently allowed range (a backend may lower the
+/// maximum, e.g. per-controller caps).
+pub fn clamp_saved_size(size: u32, min: u32, max: u32) -> u32 {
+    size.min(max).max(min.min(max))
+}
+
 /// Load saved sizes; a missing file yields none, a corrupt file is set aside as `.bad`.
 pub fn load(dir: &Path) -> ZoneSizes {
     let path = paths::zone_sizes_path(dir);
@@ -76,6 +82,23 @@ mod tests {
         assert_eq!(back.get(&id, 2), Some(30));
         assert_eq!(back.for_device(&id), vec![(0, 16), (2, 30)]);
         assert_eq!(back.get(&id, 1), None);
+    }
+
+    #[test]
+    fn saved_120_is_clamped_to_cap_and_rewritten() {
+        assert_eq!(clamp_saved_size(120, 1, 40), 40);
+        assert_eq!(clamp_saved_size(30, 1, 40), 30);
+        assert_eq!(clamp_saved_size(0, 1, 40), 1);
+        let d = tempfile::tempdir().unwrap();
+        let id = DeviceId::new("openrgb", "msi");
+        let mut z = ZoneSizes::default();
+        z.set(&id, 2, 120);
+        save(d.path(), &z).unwrap();
+        let mut back = load(d.path());
+        let t = clamp_saved_size(back.get(&id, 2).unwrap(), 1, 40);
+        back.set(&id, 2, t);
+        save(d.path(), &back).unwrap();
+        assert_eq!(load(d.path()).get(&id, 2), Some(40));
     }
 
     #[test]

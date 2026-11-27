@@ -85,6 +85,14 @@ pub struct Levels {
     /// Increments on every beat.
     pub beat_seq: u32,
     pub beat_strength: f32,
+    /// Increments on every sharp high-mid crack (a gunshot).
+    pub crack_seq: u32,
+    pub crack_strength: f32,
+    /// Increments on every loud deep-bass onset (an explosion).
+    pub boom_seq: u32,
+    pub boom_strength: f32,
+    /// Dominant pitch in 80-400 Hz, 0 when there is no clear tone.
+    pub pitch: f32,
 }
 
 impl Default for Levels {
@@ -98,17 +106,27 @@ impl Default for Levels {
             bands: [0.0; BANDS],
             beat_seq: 0,
             beat_strength: 0.0,
+            crack_seq: 0,
+            crack_strength: 0.0,
+            boom_seq: 0,
+            boom_strength: 0.0,
+            pitch: 0.0,
         }
     }
 }
 
-const N_VALS: usize = 5 + BANDS;
+/// Slots 0..=7 hold the scalars (level, peak, rms, bass, beat, crack, boom, pitch); the bands
+/// follow.
+const BAND0: usize = 8;
+const N_VALS: usize = BAND0 + BANDS;
 
 /// Latest-value slot: one writer (capture thread), any number of readers, no locks. A reader may
 /// see a mix of two adjacent frames; for lights that does not matter.
 pub struct Shared {
     vals: [AtomicU32; N_VALS],
     beat_seq: AtomicU32,
+    crack_seq: AtomicU32,
+    boom_seq: AtomicU32,
     status: AtomicU8,
     /// Bumped when a capture thread starts or stops; stale threads stop publishing.
     gen: AtomicU32,
@@ -125,6 +143,8 @@ impl Shared {
         Self {
             vals: std::array::from_fn(|_| AtomicU32::new(0)),
             beat_seq: AtomicU32::new(0),
+            crack_seq: AtomicU32::new(0),
+            boom_seq: AtomicU32::new(0),
             status: AtomicU8::new(Status::Off as u8),
             gen: AtomicU32::new(0),
         }
@@ -152,12 +172,21 @@ impl Shared {
         self.put(1, f.peak);
         self.put(2, f.rms);
         self.put(3, f.bass);
+        self.put(7, f.pitch);
         for (i, b) in f.bands.iter().enumerate() {
-            self.put(5 + i, *b);
+            self.put(BAND0 + i, *b);
         }
         if f.beat {
             self.put(4, f.beat_strength);
             self.beat_seq.fetch_add(1, Ordering::Release);
+        }
+        if f.crack > 0.0 {
+            self.put(5, f.crack);
+            self.crack_seq.fetch_add(1, Ordering::Release);
+        }
+        if f.boom > 0.0 {
+            self.put(6, f.boom);
+            self.boom_seq.fetch_add(1, Ordering::Release);
         }
     }
 
@@ -172,7 +201,7 @@ impl Shared {
     pub fn load(&self) -> Levels {
         let mut bands = [0.0; BANDS];
         for (i, b) in bands.iter_mut().enumerate() {
-            *b = self.get(5 + i);
+            *b = self.get(BAND0 + i);
         }
         Levels {
             status: self.status(),
@@ -183,6 +212,11 @@ impl Shared {
             bands,
             beat_seq: self.beat_seq.load(Ordering::Acquire),
             beat_strength: self.get(4),
+            crack_seq: self.crack_seq.load(Ordering::Acquire),
+            crack_strength: self.get(5),
+            boom_seq: self.boom_seq.load(Ordering::Acquire),
+            boom_strength: self.get(6),
+            pitch: self.get(7),
         }
     }
 }
@@ -440,5 +474,37 @@ mod tests {
         });
         let l = f.levels();
         assert_eq!((l.level, l.beat_seq, l.beat_strength), (0.5, 1, 0.8));
+    }
+
+    #[test]
+    fn game_cues_reach_readers_and_reset_with_the_feed() {
+        let s = Shared::new();
+        s.publish(&Features {
+            crack: 0.7,
+            pitch: 220.0,
+            ..Features::default()
+        });
+        s.publish(&Features {
+            boom: 0.9,
+            pitch: 0.0,
+            ..Features::default()
+        });
+        s.publish(&Features {
+            crack: 0.4,
+            pitch: 180.0,
+            ..Features::default()
+        });
+        let l = s.load();
+        assert_eq!((l.crack_seq, l.crack_strength), (2, 0.4));
+        assert_eq!((l.boom_seq, l.boom_strength), (1, 0.9));
+        assert_eq!(l.pitch, 180.0);
+        // The bands still sit in their own slots.
+        assert!(l.bands.iter().all(|b| *b == 0.0));
+        s.reset(Status::Off);
+        let l = s.load();
+        assert_eq!(
+            (l.crack_strength, l.boom_strength, l.pitch),
+            (0.0, 0.0, 0.0)
+        );
     }
 }

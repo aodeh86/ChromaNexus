@@ -30,6 +30,10 @@ pub struct CtrlInfo {
     /// True once a mode packet went out since this controller was (re)loaded. The first
     /// color write after each load always re-asserts the Direct mode.
     pub primed: bool,
+    /// Workarounds for this controller model, if it has any.
+    pub quirk: Option<&'static super::quirks::Quirk>,
+    /// Direct re-asserts sent since the last (re)load (see `Quirk::reassert_direct`).
+    pub asserts: u8,
 }
 
 /// `DeviceType` from the protocol value. Protocol 5+ servers (OpenRGB 1.0+) use the long list,
@@ -183,6 +187,9 @@ pub fn convert(index: u32, raw: &RawController, proto: u32, key: &str) -> (Devic
         _ => format!("LED {}", i + 1),
     };
 
+    let zone_names: Vec<&str> = raw.zones.iter().map(|z| z.name.as_str()).collect();
+    let quirk = super::quirks::find(&raw.vendor, &raw.description, &zone_names);
+
     let mut zones = Vec::new();
     let mut ranges = Vec::new();
     let mut offset = 0usize;
@@ -204,7 +211,22 @@ pub fn convert(index: u32, raw: &RawController, proto: u32, key: &str) -> (Devic
             },
             kind: zone_kind(z),
             leds,
-            resizable: (z.leds_min != z.leds_max).then_some((z.leds_min, z.leds_max)),
+            resizable: {
+                let (mut lo, mut hi) = (z.leds_min, z.leds_max);
+                if let Some(cap) = quirk.and_then(|q| q.cap_for(&z.name)) {
+                    if hi > cap {
+                        super::quirks::log_cap_once(&format!("{key}#{}", z.name), || {
+                            format!(
+                                "{}: zone {} capped to {cap} LEDs (controller reports up to {hi})",
+                                raw.name, z.name
+                            )
+                        });
+                        hi = cap;
+                        lo = lo.min(cap);
+                    }
+                }
+                (lo != hi).then_some((lo, hi))
+            },
         });
         ranges.push((offset, len));
         offset += len;
@@ -281,6 +303,8 @@ pub fn convert(index: u32, raw: &RawController, proto: u32, key: &str) -> (Devic
         zone_ranges: ranges,
         synthetic_zone,
         primed: false,
+        quirk,
+        asserts: 0,
     };
     (device, info)
 }
@@ -582,5 +606,38 @@ mod tests {
         assert_eq!(brightness_for(&m, 0), 0);
         assert_eq!(brightness_for(&m, 100), 255);
         assert_eq!(brightness_for(&m, 50), 128);
+    }
+
+    #[test]
+    fn msi_185_zones_are_capped() {
+        let mut raw = ctrl();
+        raw.vendor = "MSI".into();
+        raw.description = "MSI Mystic Light Device (185-byte)".into();
+        raw.zones = ["JRGB1", "JRAINBOW1", "JRAINBOW2", "JRAINBOW3"]
+            .iter()
+            .map(|n| RawZone {
+                name: (*n).into(),
+                kind: 1,
+                leds_min: if *n == "JRGB1" { 1 } else { 0 },
+                leds_max: if *n == "JRGB1" { 1 } else { 200 },
+                leds_count: 0,
+                matrix: None,
+            })
+            .collect();
+        raw.leds.clear();
+        let (d, info) = convert(0, &raw, 5, "k");
+        assert!(info.quirk.is_some());
+        assert_eq!(d.zones[0].resizable, None);
+        assert_eq!(d.zones[1].resizable, Some((0, 40)));
+        assert_eq!(d.zones[2].resizable, Some((0, 40)));
+        assert_eq!(d.zones[3].resizable, Some((0, 120)));
+        // Auto-size never exceeds the capped maximum.
+        let (_, max) = d.zones[1].resizable.unwrap();
+        assert_eq!(crate::setup::auto_size_for(0, max), Some(40));
+        // Same zones on another vendor keep the reported range.
+        raw.vendor = "ASUS".into();
+        let (d, info) = convert(0, &raw, 5, "k");
+        assert!(info.quirk.is_none());
+        assert_eq!(d.zones[1].resizable, Some((0, 200)));
     }
 }

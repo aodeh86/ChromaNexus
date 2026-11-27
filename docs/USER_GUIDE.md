@@ -72,7 +72,7 @@ At the top right of the page, the **Lights on / off** switch turns the lighting 
 
 ### Built-in scenes
 
-Chroma Nexus includes 71 built-in scenes, sorted into the category tabs. They are read-only. To change one, adjust it in the editor, then choose **Save as my scene** to keep your copy under a new name.
+Chroma Nexus includes 80 built-in scenes, sorted into the category tabs. They are read-only. To change one, adjust it in the editor, then choose **Save as my scene** to keep your copy under a new name.
 
 | Category | Scenes |
 |---|---|
@@ -84,7 +84,7 @@ Chroma Nexus includes 71 built-in scenes, sorted into the category tabs. They ar
 | Focus | Deep Work, Calm Focus, Bias Light, Reading, Stream Safe, Meeting |
 | Night | Night Shift, Wind Down, Moonlight, Campfire, Red Night |
 | Party | Strobe, Fireworks, Police Siren, Rainbow Wave, Disco, Color Bounce, Spectrum, Lo-fi Chill |
-| Reactive | Beat Pulse, Spectrum Bars, Bass Drop, VU Meter |
+| Reactive | Beat Pulse, Spectrum Bars, Bass Drop, VU Meter, Gunfire, Tactical Fire, Storm Blast, War Zone, Engine Rev, Jump Scare, Spellcast, Warp Drive, Rhythm Game |
 
 Each tile shows a short description of its look. The Reactive scenes follow the sound your PC plays. See **Reactive scenes** below.
 
@@ -136,7 +136,22 @@ The **All off** tray command also turns every device off and ends the running ef
 
 ### Reactive scenes
 
-The four Reactive scenes (Beat Pulse, Spectrum Bars, Bass Drop, and VU Meter) follow the sound your PC plays. Chroma Nexus listens to the sound output chosen under **Settings > Audio source** (see below) only while a Reactive scene is on. It turns the sound into a few numbers, such as level and beats, and discards the audio at once. Nothing is recorded, stored, or sent anywhere. Listening stops when the scene is turned off or replaced by a look that is not reactive.
+The 13 Reactive scenes follow the sound your PC plays. Four follow music in general (Beat Pulse, Spectrum Bars, Bass Drop, and VU Meter), and nine are tuned for games (see **Game-reactive scenes** below). Chroma Nexus listens to the sound output chosen under **Settings > Audio source** (see below) only while a Reactive scene is on. It turns the sound into a few numbers, such as level and beats, and discards the audio at once. Nothing is recorded, stored, or sent anywhere. Listening stops when the scene is turned off or replaced by a look that is not reactive.
+
+#### Game-reactive scenes
+
+Nine Reactive scenes listen for particular game sounds instead of the beat:
+
+| Scene | What it reacts to |
+|---|---|
+| Gunfire, Tactical Fire | Gunshots and other sharp cracks flash the lights for a split second. Voices, footsteps, and quiet clicks are ignored. Tactical Fire is amber on grey and dimmer. |
+| Storm Blast, War Zone | Loud, deep explosions send a ring of light outward along each device. Steady heavy bass adds a low glow. |
+| Engine Rev | A rev counter follows the pitch of an engine, from green through yellow to red. At the top it flashes red. |
+| Jump Scare | A dim, slow breathing glow. A sudden loud sound after quiet flashes red, then fades over about a second. |
+| Spellcast, Warp Drive | Sparkles get busier with high-pitched sound. Deep bass swells a soft glow underneath. |
+| Rhythm Game | Fast flashes on every beat. |
+
+These scenes work best when the game's sound is on its own output. Pick that output under **Settings > Audio source**. Flashes are limited to three a second. Raising the speed setting above normal has no effect on these scenes (except Rhythm Game), so the limit always holds. When there is no sound, each scene shows a dim glow and never goes dark.
 
 #### Audio source
 
@@ -310,6 +325,10 @@ The tray icon gives quick access to the application:
 - **Quit** closes Chroma Nexus.
 
 Closing the window with the close button hides the application to the tray. It keeps running so your lighting stays in effect. To exit the application completely, use **Quit** in the tray menu.
+
+### MSI boards: ARGB header stays dark
+
+On MSI boards with Mystic Light (for example the MPG Z790 EDGE WIFI), OpenRGB can only drive the JRAINBOW headers reliably up to 40 LEDs (JRAINBOW1 and JRAINBOW2) and 120 LEDs (JRAINBOW3). Chroma Nexus caps those zones at these counts, both for automatic sizing and in the zone setup wizard, and lowers an older saved size that is higher. If an ARGB device on one of these headers stays dark, check that the zone is not set above the cap, then export diagnostics from Settings: the report lists each device's active mode, its modes, and the allowed LED range of each zone.
 
 ## Logs
 

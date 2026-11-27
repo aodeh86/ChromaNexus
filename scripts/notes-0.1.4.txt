@@ -1,0 +1,3 @@
+- Game-reactive scenes: 9 new Reactive scenes that listen for game sounds. Gunfire and Tactical Fire flash on gunshots, Storm Blast and War Zone send a shockwave on explosions, Engine Rev follows engine pitch, Jump Scare waits in the dark, Spellcast and Warp Drive shimmer with high sounds, Rhythm Game pulses on the beat. Flashes are capped at 3 per second.
+- Fix: MSI boards (Mystic Light 185-byte, e.g. MPG Z790 EDGE) could leave ARGB headers dark, such as an AIO cooler. Header sizes are now capped to what the board accepts (JRAINBOW1/2: 40, JRAINBOW3: 120), saved sizes are corrected, and a mode switch never paints the headers black.
+- Debug log export now lists each device's modes and zone limits.

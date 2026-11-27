@@ -201,7 +201,7 @@ mod tests {
     #[test]
     fn every_catalog_effect_has_a_plan() {
         let cat = catalog();
-        assert_eq!(cat.len(), 32);
+        assert_eq!(cat.len(), 37);
         for e in &cat {
             let p = plan(&e.id, &EffectParams::default());
             let want = match e.id.as_str() {
@@ -219,7 +219,12 @@ mod tests {
                 | "reactive_beat_pulse"
                 | "reactive_spectrum_bars"
                 | "reactive_bass_hit"
-                | "reactive_volume_meter" => "static",
+                | "reactive_volume_meter"
+                | "reactive_muzzle_flash"
+                | "reactive_shockwave"
+                | "reactive_rev_sync"
+                | "reactive_dread"
+                | "reactive_shimmer" => "static",
                 other => panic!("effect {other} is not classified"),
             };
             assert_eq!(kind(&e.id, &EffectParams::default()), want, "{}", e.id);

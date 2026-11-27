@@ -190,7 +190,7 @@ The effect code lives in `src-tauri/src/effects/`.
 | `mod.rs` | The `Effect` trait, the parameter type `EffectParams`, the catalog of the software effects, color resolution, the speed curve, and the mapping to hardware modes. |
 | `library.rs` | The nine core effect implementations (including Gradient). Each is a pure function of effect time and the device layout. |
 | `extra.rs` | The other 19 software effects. Same rules as `library.rs`. |
-| `audio/` | Sound-reactive effects and scenes: WASAPI loopback capture, analysis, the four reactive effects, and the four Reactive scenes. See Audio-reactive effects below. |
+| `audio/` | Sound-reactive effects and scenes: WASAPI loopback capture, analysis, the nine reactive effects, and the 13 Reactive scenes. See Audio-reactive effects below. |
 | `color.rs` | Shared color helpers (HSV conversion, interpolation, palette, noise). |
 | `runner.rs` | `Runner`: the speed-scaled clock, device brightness and the global brightness scale, and change tracking for each device. |
 | `builtin.rs` | The 44 built-in scenes in six categories. They are read-only and are referenced as `builtin:<name>`. `scenes()` also returns the four Reactive scenes from `audio/scenes.rs`, 48 in all. |
@@ -223,15 +223,15 @@ Key rules:
 
 ### Audio-reactive effects
 
-`effects/audio/` holds the four reactive effects (`reactive_beat_pulse`, `reactive_spectrum_bars`, `reactive_bass_hit`, `reactive_volume_meter`) and the four Reactive scenes.
+`effects/audio/` holds the nine reactive effects (`reactive_beat_pulse`, `reactive_spectrum_bars`, `reactive_bass_hit`, `reactive_volume_meter`, and the game effects `reactive_muzzle_flash`, `reactive_shockwave`, `reactive_rev_sync`, `reactive_dread`, `reactive_shimmer`) and the 13 Reactive scenes.
 
 | File | Role |
 |---|---|
 | `capture.rs` | WASAPI loopback of the default render endpoint, in shared mode, on its own thread. Event driven. |
 | `analysis.rs` | Turns the captured samples into a few numbers: level, peak, 16 bands, and beats. |
 | `mod.rs` | The `Hub`, `Lease`, and `Feed` types that connect effects to the capture thread. |
-| `reactive.rs` | The four reactive effects. |
-| `scenes.rs` | The four Reactive scenes (Beat Pulse, Spectrum Bars, Bass Drop, VU Meter). |
+| `reactive.rs` | The nine reactive effects. |
+| `scenes.rs` | The 13 Reactive scenes (Beat Pulse, Spectrum Bars, Bass Drop, VU Meter, and nine game scenes). |
 
 - **Lease.** A reactive effect acquires a `Lease` on the global `Hub` when it renders its first frame. The first lease starts the capture thread, and the last one stops it. Replacing one reactive effect with another keeps the thread running.
 - **Privacy.** Capture runs only while a reactive effect is alive. Samples are reduced to numbers and dropped at once. Nothing is recorded, stored, or sent.

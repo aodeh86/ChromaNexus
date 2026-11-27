@@ -199,8 +199,26 @@ pub fn render_report(r: &Report) -> String {
             if d.available { "available" } else { "paused" },
             d.led_count
         ));
+        let active = d
+            .active_mode
+            .and_then(|i| d.modes.iter().find(|m| m.index == i))
+            .map_or("-", |m| m.name.as_str());
+        line(format!("      active mode: {active}"));
+        for m in &d.modes {
+            line(format!(
+                "      mode {} '{}' flags 0x{:04x}",
+                m.index, m.name, m.flags
+            ));
+        }
         for z in &d.zones {
-            line(format!("      zone {}: {} LEDs", z.name, z.leds.len()));
+            let range = z.resizable.map_or(String::new(), |(lo, hi)| {
+                format!(" (resizable {lo}..={hi})")
+            });
+            line(format!(
+                "      zone {}: {} LEDs{range}",
+                z.name,
+                z.leds.len()
+            ));
         }
     }
     line(String::new());
@@ -502,6 +520,8 @@ mod tests {
         assert!(out.contains("installed: yes"));
         assert!(out.contains("connected: yes"));
         assert!(out.contains(&devs[0].name));
+        assert!(out.contains("active mode:"));
+        assert!(out.contains("flags 0x"));
     }
 
     #[test]
