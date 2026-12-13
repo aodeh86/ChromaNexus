@@ -1,0 +1,2 @@
+- Conflict warnings: a dismissed warning now comes back when that app starts again, for example after an update re-enables NZXT CAM at startup. Choose Ignore to hide it for good.
+- Smaller logs: when another app holds the NZXT keyboard, the repeated error is logged once and then summarized once a minute, instead of twice a second.

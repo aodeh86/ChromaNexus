@@ -173,6 +173,8 @@ struct Worker {
     conn: Option<hid::Conn>,
     rescan_at: Option<Instant>,
     owed: bool,
+    /// Open and write failures repeat every retry while another app holds the keyboard.
+    log: crate::log_throttle::Throttle,
 }
 
 impl Worker {
@@ -238,9 +240,15 @@ impl Worker {
         for c in self.limiter.take_ready(Instant::now()) {
             if self.conn.is_none() {
                 match hid::Conn::open(&found.path) {
-                    Ok(c) => self.conn = Some(c),
+                    Ok(c) => {
+                        if let Some(line) = self.log.clear() {
+                            tracing::warn!("{line}");
+                        }
+                        tracing::info!("nzxt: keyboard opened");
+                        self.conn = Some(c);
+                    }
                     Err(e) => {
-                        tracing::warn!("nzxt: {e}");
+                        crate::warn_throttled!(self.log, "nzxt: {e}");
                         self.limiter.failed(c);
                         self.rescan_at = Some(Instant::now() + RESCAN_DELAY);
                         continue;
@@ -252,7 +260,7 @@ impl Worker {
                 .as_ref()
                 .map_or(Err("not open".to_string()), |h| h.send(&c.packet()));
             if let Err(e) = sent {
-                tracing::warn!("nzxt: write failed: {e}");
+                crate::warn_throttled!(self.log, "nzxt: write failed: {e}");
                 self.conn = None;
                 self.limiter.failed(c);
                 self.rescan_at = Some(Instant::now() + RESCAN_DELAY);
@@ -325,6 +333,7 @@ impl Backend for NzxtBackend {
             conn: None,
             rescan_at: None,
             owed: false,
+            log: crate::log_throttle::Throttle::new(),
         };
         std::thread::Builder::new()
             .name("nzxt-hid".into())

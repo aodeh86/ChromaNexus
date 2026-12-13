@@ -252,7 +252,7 @@ The buttons on the banner:
 - **Close [application].** Stops the application's processes and services. A dialog lists what will be stopped and asks you to confirm. Some services need administrator rights. In that case, Windows asks you to confirm an elevation prompt.
 - **Yield devices.** Chroma Nexus stops writing to the affected devices while the application runs. The devices are marked **Devices paused**. Chroma Nexus resumes control when the application closes.
 - **Ignore.** Chroma Nexus stops reporting this application and does not pause devices for it.
-- **Dismiss.** Hides the banner for this session. Devices stay paused if they were paused.
+- **Dismiss.** Hides the banner until that app closes or Chroma Nexus restarts. If the app starts again later, the banner comes back. Devices stay paused if they were paused. To never see it again, choose **Ignore**.
 - **Rescan.** Checks again for running applications now.
 
 Choose **Yield devices** when you want the other application to keep control of its devices. Choose **Close** only when you are sure the application can be stopped safely.

@@ -228,7 +228,10 @@ impl Conn {
                     self.io(&mut rb, false, left.as_millis().max(1) as u32)
                 };
                 if let Err(e) = r {
-                    tracing::warn!("nzxt: no reply from keyboard ({e})");
+                    static LOG: std::sync::Mutex<crate::log_throttle::Throttle> =
+                        std::sync::Mutex::new(crate::log_throttle::Throttle::new());
+                    let mut t = LOG.lock().unwrap_or_else(|p| p.into_inner());
+                    crate::warn_throttled!(t, "nzxt: no reply from keyboard ({e})");
                     break;
                 }
             }

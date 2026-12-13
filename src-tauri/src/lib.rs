@@ -9,6 +9,7 @@ pub mod diagnostics;
 pub mod effects;
 pub mod engine;
 pub mod error;
+pub mod log_throttle;
 pub mod model;
 pub mod pawnio;
 pub mod setup;

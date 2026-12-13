@@ -65,7 +65,10 @@ impl ConflictCtl {
         scanner: Scanner,
         notify: Notifier,
     ) -> Arc<Self> {
-        let settings = load_settings(&dir);
+        // A dismissal lasts for this run only. An app that starts again after a restart (or
+        // after a vendor update re-enables it) shows its warning again. "Ignore" is permanent.
+        let mut settings = load_settings(&dir);
+        settings.dismissed.clear();
         Arc::new(Self {
             dir,
             engine,
@@ -120,6 +123,19 @@ impl ConflictCtl {
             *c = found.clone();
             changed
         };
+        // A dismissal ends when its app stops: the next start warns again.
+        let pruned = {
+            let mut s = self.settings.lock().unwrap();
+            let before = s.dismissed.len();
+            s.dismissed
+                .retain(|id| found.iter().any(|c| &c.app_id == id));
+            (s.dismissed.len() != before).then(|| s.clone())
+        };
+        if let Some(s) = pruned {
+            if let Ok(j) = serde_json::to_string_pretty(&s) {
+                let _ = atomic_write(&settings_path(&self.dir), j.as_bytes());
+            }
+        }
         // Always hand the engine the list: devices may have changed under the same conflicts.
         let _ = self
             .engine
@@ -230,6 +246,45 @@ mod tests {
 
         ctl.dismiss("a").await.unwrap();
         assert_eq!(load_settings(dir.path()).dismissed, vec!["a".to_string()]);
+    }
+
+    #[tokio::test]
+    async fn dismissal_ends_when_app_stops_or_on_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let engine = engine::spawn(
+            vec![Box::new(MockBackend::demo())],
+            vec![],
+            Arc::new(NullEmitter),
+        );
+        engine.wait_ready().await.unwrap();
+        let result = Arc::new(Mutex::new(vec![conflict("a", vec![])]));
+        let r2 = result.clone();
+        let scanner: Scanner = Arc::new(move |_| r2.lock().unwrap().clone());
+        let ctl = ConflictCtl::new(
+            dir.path().to_path_buf(),
+            engine.clone(),
+            scanner.clone(),
+            Arc::new(|_| {}),
+        );
+        ctl.scan().await;
+        ctl.dismiss("a").await.unwrap();
+        assert!(ctl.visible().is_empty());
+        ctl.scan().await;
+        assert!(ctl.visible().is_empty(), "still running: stays dismissed");
+
+        // Restart: the dismissal is gone.
+        let ctl2 = ConflictCtl::new(dir.path().to_path_buf(), engine, scanner, Arc::new(|_| {}));
+        ctl2.scan().await;
+        assert_eq!(ctl2.visible().len(), 1);
+
+        // App stops, then starts again: it warns again.
+        ctl.dismiss("a").await.unwrap();
+        *result.lock().unwrap() = vec![];
+        ctl.scan().await;
+        assert!(load_settings(dir.path()).dismissed.is_empty());
+        *result.lock().unwrap() = vec![conflict("a", vec![])];
+        ctl.scan().await;
+        assert_eq!(ctl.visible().len(), 1);
     }
 
     #[tokio::test]
