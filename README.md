@@ -9,7 +9,7 @@
 - **Automatic discovery.** Finds devices through OpenRGB, Windows Dynamic Lighting, and the native NZXT driver. A device seen by more than one source is listed once.
 - **Broad hardware support.** Controls OpenRGB-supported motherboards, RAM, graphics cards, fans, fan hubs, LED controllers, and peripherals. Windows Dynamic Lighting devices are supported on Windows 11. The NZXT Function Elite MiniTKL keyboard is supported natively, for its keys and its perimeter light.
 - **First-run setup wizard.** Starts the lighting engine, closes conflicting apps (with your choice), sizes fan and strip channels, runs a light test, and helps you pick a starting color.
-- **Lighting page.** Category tabs (Favourites, FPS / Battle, Racing, Cyber, Ambient, Nature, Focus, Night, Party, Reactive, My Scenes) with 80 built-in scenes. Click a scene to apply it at once.
+- **Lighting page.** Category tabs (Favourites, FPS / Battle, Racing, Cyber, Ambient, Nature, Focus, Night, Party, Reactive, My Scenes) with 96 built-in scenes. Click a scene to apply it at once.
 - **28 software effects and 13 audio-reactive scenes.** Effects can run on all devices or on chosen ones. Devices with a matching hardware mode can run the effect themselves, with no CPU cost.
 - **Live editing.** Colors, speed, and brightness apply as you change them. Save any look as a named scene.
 - **Compatibility mode.** For devices that ignore per-LED colors, effects are sent as one solid color per frame so the device still responds.
@@ -69,7 +69,7 @@
 
 ## Built-in scenes
 
-Chroma Nexus includes 80 built-in scenes. Built-in scenes are read-only. To change one, duplicate it from the editor and save the copy under a new name.
+Chroma Nexus includes 96 built-in scenes. Built-in scenes are read-only. To change one, duplicate it from the editor and save the copy under a new name.
 
 | Category | Scenes |
 |---|---|

@@ -654,6 +654,154 @@ pub fn scenes() -> Vec<BuiltinScene> {
             25,
             90,
         ),
+        // Pastel and soft.
+        scene(
+            SceneCategory::Ambient,
+            "Cotton Candy",
+            "Soft pink, lilac and sky blue drifting slowly.",
+            "aurora",
+            &[c(255, 180, 210), c(200, 180, 255), c(160, 230, 255)],
+            30,
+            85,
+        ),
+        scene(
+            SceneCategory::Ambient,
+            "Peach Blush",
+            "A fixed peach-to-pink gradient.",
+            "static_gradient",
+            &[c(255, 200, 160), c(255, 150, 180)],
+            50,
+            80,
+        ),
+        scene(
+            SceneCategory::Focus,
+            "Mint Breeze",
+            "Gentle mint and pale blue waves. Easy on the eyes.",
+            "waves",
+            &[c(180, 255, 220), c(140, 200, 255)],
+            20,
+            70,
+        ),
+        scene(
+            SceneCategory::Night,
+            "Lavender Dream",
+            "A slow, soft lavender breath.",
+            "breathing",
+            &[c(230, 200, 255)],
+            20,
+            45,
+        ),
+        // Metals and jewels.
+        scene(
+            SceneCategory::Ambient,
+            "Gold Rush",
+            "Bright gold fading to deep bronze.",
+            "static_gradient",
+            &[c(255, 210, 80), c(180, 120, 20)],
+            50,
+            100,
+        ),
+        scene(
+            SceneCategory::Ambient,
+            "Rose Gold",
+            "Rose and copper blobs rising slowly.",
+            "lava_lamp",
+            &[c(255, 90, 140), c(255, 180, 140)],
+            30,
+            90,
+        ),
+        scene(
+            SceneCategory::Nature,
+            "Emerald",
+            "Rich green swirls, bright and deep.",
+            "plasma",
+            &[c(0, 200, 120), c(0, 90, 60)],
+            35,
+            100,
+        ),
+        scene(
+            SceneCategory::Cyber,
+            "Amethyst",
+            "Violet, magenta and deep indigo swirling.",
+            "plasma",
+            &[c(90, 0, 255), c(200, 0, 255), c(30, 0, 120)],
+            40,
+            100,
+        ),
+        // Monochrome: one hue, many shades.
+        scene(
+            SceneCategory::Nature,
+            "Glacier",
+            "Ice white through sky blue to deep blue.",
+            "aurora",
+            &[c(255, 255, 255), c(130, 200, 255), c(30, 100, 255)],
+            30,
+            100,
+        ),
+        scene(
+            SceneCategory::Night,
+            "Blood Moon",
+            "Dark red blobs on a deeper red.",
+            "lava_lamp",
+            &[c(255, 0, 0), c(120, 0, 0)],
+            25,
+            60,
+        ),
+        scene(
+            SceneCategory::Ambient,
+            "Deep Teal",
+            "Bright and dark teal waves.",
+            "waves",
+            &[c(0, 255, 230), c(0, 120, 110)],
+            30,
+            100,
+        ),
+        scene(
+            SceneCategory::Focus,
+            "Amber Glow",
+            "Warm amber shades moving softly. No blue light.",
+            "plasma",
+            &[c(255, 140, 0), c(255, 210, 140)],
+            20,
+            80,
+        ),
+        // Game flavors.
+        scene(
+            SceneCategory::Fps,
+            "Portal",
+            "Orange on one half, blue on the other.",
+            "team_split",
+            &[c(255, 100, 0), c(0, 160, 255)],
+            50,
+            100,
+        ),
+        scene(
+            SceneCategory::Fps,
+            "Wasteland",
+            "Radioactive green fading into rust brown.",
+            "static_gradient",
+            &[c(160, 255, 0), c(90, 60, 20)],
+            50,
+            90,
+        ),
+        scene(
+            SceneCategory::Racing,
+            "Hazard Stripe",
+            "A yellow warning light sweeping across the dark.",
+            "scanner",
+            &[c(255, 230, 0)],
+            55,
+            100,
+        ),
+        scene(
+            SceneCategory::Party,
+            "Arcade",
+            "Hot pink, yellow and cyan bursts.",
+            "fireworks",
+            &[c(255, 40, 120), c(255, 230, 0), c(0, 230, 255)],
+            60,
+            100,
+        ),
     ];
     scenes.extend(crate::effects::audio::scenes());
     scenes
@@ -695,7 +843,7 @@ mod tests {
             all.iter()
                 .filter(|s| s.category != SceneCategory::Reactive)
                 .count(),
-            67
+            83
         );
         let mut names: Vec<_> = all.iter().map(|s| s.name.to_lowercase()).collect();
         names.sort();

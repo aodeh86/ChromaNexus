@@ -72,7 +72,7 @@ At the top right of the page, the **Lights on / off** switch turns the lighting 
 
 ### Built-in scenes
 
-Chroma Nexus includes 80 built-in scenes, sorted into the category tabs. They are read-only. To change one, adjust it in the editor, then choose **Save as my scene** to keep your copy under a new name.
+Chroma Nexus includes 96 built-in scenes, sorted into the category tabs. They are read-only. To change one, adjust it in the editor, then choose **Save as my scene** to keep your copy under a new name.
 
 | Category | Scenes |
 |---|---|
