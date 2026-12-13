@@ -1,0 +1,3 @@
+- The 16 color scenes from 0.1.5 now move: Gold Rush shoots gold meteors, Glacier sparkles, Portal pulses orange and blue, Hazard Stripe flashes, Wasteland glitches, and more. Faster and brighter across the board.
+- Livelier classics: Sunset Fade and Rally Dawn drift like a real sky, Arctic rolls in waves, MOBA Blue and Red Side pulse, and Forest, Ember, Fantasy RPG, Lo-fi Chill and Midnight move a little faster.
+- Focus and Night scenes stay calm on purpose.
