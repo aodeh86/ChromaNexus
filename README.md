@@ -2,7 +2,7 @@
 
 **Hardware-agnostic RGB control for Windows. One light-weight window for motherboards, memory, fans, strips, keyboards, and mice.**
 
-![Chroma Nexus Lighting page with category tabs and the live editor](design/screens/11-lighting-tabs.jpg)
+![Chroma Nexus Lighting page with category tabs and the live editor](docs/screenshots/lighting.jpg)
 
 ## Highlights
 
@@ -20,9 +20,13 @@
 
 ## Screenshots
 
-| Devices | Reactive scenes |
+| Devices | Sync |
 |---|---|
-| ![Devices page](design/screens/1-devices.jpg) | ![Reactive scenes](design/screens/12-lighting-reactive.jpg) |
+| ![Devices page](docs/screenshots/devices.jpg) | ![Sync page](docs/screenshots/sync.jpg) |
+
+| Settings | Reactive scenes |
+|---|---|
+| ![Settings page](docs/screenshots/settings.jpg) | ![Reactive scenes](design/screens/12-lighting-reactive.jpg) |
 
 | Setup wizard | Conflict banner |
 |---|---|
