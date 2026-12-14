@@ -1,6 +1,7 @@
 // Pure helpers that turn device + state into what the UI draws. Author: Adel Odeh (AO).
 import { averageColor, scaleColor } from './color';
 import type { Color, ColorSpec, Device, DeviceState, DeviceType } from './types.gen';
+import { sceneLabel } from './scenes';
 
 export const BLACK: Color = { r: 0, g: 0, b: 0 };
 
@@ -105,7 +106,7 @@ const BACKEND_LABEL: Record<string, string> = { openrgb: 'OpenRGB', dynlight: 'D
 export const backendLabel = (id: string): string => BACKEND_LABEL[id] ?? id;
 
 export function sceneLines(name: string): [string, string | null] {
-  const t = name.trim().toUpperCase();
+  const t = sceneLabel(name).trim().toUpperCase();
   const i = t.indexOf(' ');
   if (i < 0) return [t, null];
   return [t.slice(0, i), t.slice(i + 1)];

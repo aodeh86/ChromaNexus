@@ -136,3 +136,6 @@ export function groupLooks(types: LookType[], catalog: EffectInfo[]): { key: str
     .map((key) => ({ key, label: GROUP_LABEL[key] ?? key, looks: types.filter((t) => lookCategory(t, catalog) === key) }))
     .filter((g) => g.looks.length > 0);
 }
+
+/** Display name of a scene key: `builtin:Name` becomes `Name`. */
+export const sceneLabel = (key: string): string => key.replace(/^builtin:/, '');

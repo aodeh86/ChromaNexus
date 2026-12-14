@@ -51,6 +51,6 @@
     font-size: 11px;
   }
   .on b {
-    color: #0008;
+    color: #000a;
   }
 </style>

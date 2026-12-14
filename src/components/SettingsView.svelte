@@ -11,6 +11,8 @@
   import { statusStore } from '../lib/stores/status.svelte';
   import { settingsStore as store } from '../lib/stores/settings.svelte';
   import { setupStore } from '../lib/stores/setup.svelte';
+  import { sceneLabel } from '../lib/scenes';
+  import { profilesStore } from '../lib/stores/profiles.svelte';
   import { ui } from '../lib/stores/ui.svelte';
   import { updatesStore as upd } from '../lib/stores/updates.svelte';
   import { progressPercent } from '../lib/updates';
@@ -23,6 +25,7 @@
   import Toggle from './Toggle.svelte';
 
   const s = $derived(store.value);
+  const bootScene = $derived(profilesStore.active ?? s?.last_profile ?? null);
 
   let host = $state('');
   let port = $state('');
@@ -198,7 +201,7 @@
         <div class="item">
           <div>
             <div class="t">Apply last scene on boot</div>
-            <div class="sub">{s.last_profile ? `Restores "${s.last_profile}" when your devices appear.` : 'Pick a startup scene on the Lighting page.'}</div>
+            <div class="sub">{bootScene ? `Restores "${sceneLabel(bootScene)}" when your devices appear.` : 'Pick a startup scene on the Lighting page.'}</div>
           </div>
           <Toggle label="Apply last scene on boot" checked={s.apply_last_on_boot} onchange={(v) => store.update({ apply_last_on_boot: v })} />
         </div>

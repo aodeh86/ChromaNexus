@@ -135,6 +135,7 @@ describe('led strip', () => {
   it('splits scene names for the hero', () => {
     expect(sceneLines('After Dark')).toEqual(['AFTER', 'DARK']);
     expect(sceneLines('Ember')).toEqual(['EMBER', null]);
+    expect(sceneLines('builtin:Blood Moon')).toEqual(['BLOOD', 'MOON']);
   });
 });
 

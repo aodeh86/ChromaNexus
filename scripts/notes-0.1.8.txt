@@ -1,0 +1,3 @@
+- Richer colors for Cotton Candy, Peach Blush, Mint Breeze, Lavender Dream, Gold Rush and Rose Gold. Soft pastels washed out to near-white on RGB LEDs; the new tones stay vivid.
+- The Devices and Settings pages show the scene's plain name (for example "Blood Moon") instead of an internal id, and Settings always names the scene that is on now.
+- The scene count on the selected Lighting tab is easier to read.
